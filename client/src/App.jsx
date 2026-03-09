@@ -844,223 +844,281 @@ function AdminDashboard() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6">
-      <h2 className="text-3xl font-black">Admin Panel</h2>
-      <p className="mt-1 text-sm text-neutral-300">Add dresses and update product price/quantity.</p>
+    <div className="mx-auto max-w-7xl px-4 pt-10 pb-20">
+      <div className="mb-8 rounded-[2rem] border border-white/10 bg-gradient-to-br from-blue-950/40 to-black p-8 backdrop-blur-2xl shadow-2xl relative overflow-hidden">
+        <div className="absolute -top-40 -left-40 h-80 w-80 rounded-full bg-cyan-600/10 blur-[100px]" />
+        <h2 className="text-4xl font-black text-white relative z-10">Admin Control Panel</h2>
+        <p className="mt-2 text-white/50 relative z-10">Manage inventory, orders, and promotional codes.</p>
+      </div>
 
-      <section className="mt-4 rounded-2xl border border-neutral-700 bg-neutral-950 p-4">
-        <h3 className="text-lg font-semibold">Add New Dress/Product</h3>
-        <form className="mt-3 grid gap-3 md:grid-cols-2" onSubmit={onCreate}>
-          <input className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" placeholder="Product name" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
-          <input className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" placeholder="Brand" value={form.brand} onChange={(e) => setForm((p) => ({ ...p, brand: e.target.value }))} />
-          <input className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" placeholder="Image URL or /assets path" value={form.image} onChange={(e) => setForm((p) => ({ ...p, image: e.target.value }))} />
-          <input className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="number" min="0" placeholder="Price" value={form.price} onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))} />
-          <input className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="number" min="0" placeholder="Quantity" value={form.quantity} onChange={(e) => setForm((p) => ({ ...p, quantity: e.target.value }))} />
-          <input className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" placeholder="Sizes (comma separated)" value={form.sizes} onChange={(e) => setForm((p) => ({ ...p, sizes: e.target.value }))} />
-
-          <select className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" value={form.gender} onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))}>
-            <option value="women">women</option>
-            <option value="men">men</option>
-          </select>
-          <input className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" placeholder="Category (e.g. dresses)" value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))} />
-
-          <button className="md:col-span-2 rounded-xl border border-white bg-white px-4 py-2 font-semibold text-black" type="submit" disabled={loading}>
-            {loading ? 'Adding...' : 'Add Product'}
-          </button>
-        </form>
-      </section>
-
-      <section className="mt-5 rounded-2xl border border-neutral-700 bg-neutral-950 p-4">
-        <h3 className="text-lg font-semibold">Manage Products (Price / Quantity / Image URL)</h3>
-        <div className="mt-3 space-y-2">
-          {products.map((item) => (
-            <div key={item._id} className="rounded-xl border border-neutral-700 bg-black p-3">
-              <div className="grid gap-2 md:grid-cols-[1fr_120px_120px_160px_100px_100px] md:items-center">
-                <div>
-                  <p className="font-semibold">{item.name}</p>
-                  <p className="text-xs text-neutral-300">{item.category} • {item.gender}</p>
-                </div>
-                <input
-                  className="rounded-xl border border-neutral-600 bg-neutral-900 px-3 py-2 text-white"
-                  type="number"
-                  min="0"
-                  value={edits[item._id]?.price ?? ''}
-                  onChange={(e) => setEdits((prev) => ({
-                    ...prev,
-                    [item._id]: { ...prev[item._id], price: e.target.value },
-                  }))}
-                />
-                <input
-                  className="rounded-xl border border-neutral-600 bg-neutral-900 px-3 py-2 text-white"
-                  type="number"
-                  min="0"
-                  value={edits[item._id]?.quantity ?? ''}
-                  onChange={(e) => setEdits((prev) => ({
-                    ...prev,
-                    [item._id]: { ...prev[item._id], quantity: e.target.value },
-                  }))}
-                />
-                <button
-                  type="button"
-                  className="rounded-xl border border-white bg-white px-3 py-2 font-semibold text-black"
-                  disabled={savingId === item._id}
-                  onClick={() => updatePricingAndStock(item._id)}
-                >
-                  {savingId === item._id ? 'Saving...' : 'Save'}
-                </button>
-                <button
-                  type="button"
-                  className="rounded-xl border border-neutral-400 bg-neutral-900 px-3 py-2 font-semibold text-white"
-                  onClick={() => setInfoOpenId((prev) => (prev === item._id ? '' : item._id))}
-                >
-                  Info
-                </button>
-                <button
-                  type="button"
-                  className="rounded-xl border border-red-600 bg-red-600/20 px-3 py-2 font-semibold text-red-200"
-                  onClick={() => deleteProduct(item._id)}
-                >
-                  Delete
-                </button>
-              </div>
-
-              {infoOpenId === item._id && (
-                <div className="mt-3 rounded-xl border border-neutral-700 bg-neutral-950 p-3">
-                  <img src={toAssetUrl(item.image)} alt={item.name} className="h-32 w-32 rounded-lg object-cover" />
-                  <p className="mt-2 text-xs text-neutral-300">Product ID: {item._id}</p>
-                  <label className="mt-2 block text-xs text-neutral-300">Image URL</label>
-                  <input
-                    className="mt-1 w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white"
-                    type="text"
-                    value={edits[item._id]?.image ?? ''}
-                    onChange={(e) => setEdits((prev) => ({
-                      ...prev,
-                      [item._id]: { ...prev[item._id], image: e.target.value },
-                    }))}
-                  />
-                  <p className="mt-1 text-[11px] text-neutral-400">Update URL above and click Save.</p>
-                </div>
-              )}
+      <div className="space-y-8">
+        <section className="rounded-[2rem] border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-2xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 h-40 w-40 rounded-full bg-blue-600/10 blur-[80px]" />
+          <h3 className="mb-6 text-xl font-bold text-white relative z-10">Add New Product</h3>
+          <form className="relative z-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3" onSubmit={onCreate}>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Product Name</label>
+              <input required className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
             </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-5 rounded-2xl border border-neutral-700 bg-neutral-950 p-4">
-        <h3 className="text-lg font-semibold">Manage Order Status</h3>
-        <div className="mt-3 space-y-2">
-          {allOrders.map((order) => (
-            <div key={order._id} className="grid gap-2 rounded-xl border border-neutral-700 bg-black p-3 md:grid-cols-[1fr_220px_170px] md:items-center">
-              <div>
-                <p className="font-semibold">{order.user?.email || 'User'}</p>
-                <p className="text-xs text-neutral-300">Order: {order._id}</p>
-                <p className="text-xs text-neutral-300">Total: ₹{order.totalAmount}</p>
-              </div>
-              <select
-                className="rounded-xl border border-neutral-600 bg-neutral-900 px-3 py-2 text-white"
-                value={orderEdits[order._id] || 'placed'}
-                onChange={(e) => setOrderEdits((prev) => ({ ...prev, [order._id]: e.target.value }))}
-              >
-                <option value="placed">placed</option>
-                <option value="processing">processing</option>
-                <option value="shipped">shipped</option>
-                <option value="delivered">delivered</option>
-                <option value="cancelled">cancelled</option>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Brand</label>
+              <input className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" placeholder="e.g. StyleHub" value={form.brand} onChange={(e) => setForm((p) => ({ ...p, brand: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Image URL</label>
+              <input required className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" value={form.image} onChange={(e) => setForm((p) => ({ ...p, image: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Price (₹)</label>
+              <input required type="number" min="0" className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" value={form.price} onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Quantity</label>
+              <input type="number" min="0" className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" value={form.quantity} onChange={(e) => setForm((p) => ({ ...p, quantity: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Sizes (comma separated)</label>
+              <input className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" placeholder="e.g. S,M,L" value={form.sizes} onChange={(e) => setForm((p) => ({ ...p, sizes: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Gender</label>
+              <select className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm font-medium text-white outline-none focus:border-cyan-500/50 transition-colors" value={form.gender} onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))}>
+                <option value="women">Women</option>
+                <option value="men">Men</option>
               </select>
-              <button
-                type="button"
-                className="rounded-xl border border-white bg-white px-3 py-2 font-semibold text-black"
-                disabled={orderSavingId === order._id}
-                onClick={() => updateOrderStatus(order._id)}
-              >
-                {orderSavingId === order._id ? 'Updating...' : 'Update Status'}
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Category</label>
+              <select className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm font-medium text-white outline-none focus:border-cyan-500/50 transition-colors" value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}>
+                <option value="dresses">Dresses</option>
+                <option value="tops">Tops</option>
+                <option value="bottoms">Bottoms</option>
+              </select>
+            </div>
+            <div className="md:col-span-2 lg:col-span-1 lg:mt-5">
+              <button disabled={loading} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-3 font-bold text-white shadow-xl shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40 disabled:opacity-50 disabled:hover:scale-100" type="submit">
+                {loading ? 'Adding Product...' : 'Add Product'}
               </button>
             </div>
-          ))}
-        </div>
-      </section>
+          </form>
+        </section>
 
-      <section className="mt-5 rounded-2xl border border-neutral-700 bg-neutral-950 p-4">
-        <h3 className="text-lg font-semibold">Coupon & Discount Management</h3>
-        <form className="mt-3 grid gap-2 md:grid-cols-3" onSubmit={createCoupon}>
-          <input
-            className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white"
-            placeholder="Code (e.g. SAVE20)"
-            value={couponForm.code}
-            onChange={(e) => setCouponForm((prev) => ({ ...prev, code: e.target.value.toUpperCase() }))}
-          />
-          <select
-            className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white"
-            value={couponForm.type}
-            onChange={(e) => setCouponForm((prev) => ({ ...prev, type: e.target.value }))}
-          >
-            <option value="percent">percent</option>
-            <option value="fixed">fixed</option>
-          </select>
-          <input
-            className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white"
-            type="number"
-            min="1"
-            placeholder="Value"
-            value={couponForm.value}
-            onChange={(e) => setCouponForm((prev) => ({ ...prev, value: e.target.value }))}
-          />
-          <input
-            className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white"
-            type="number"
-            min="0"
-            placeholder="Min order amount"
-            value={couponForm.minOrderAmount}
-            onChange={(e) => setCouponForm((prev) => ({ ...prev, minOrderAmount: e.target.value }))}
-          />
-          <input
-            className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white"
-            type="number"
-            min="0"
-            placeholder="Max discount (optional)"
-            value={couponForm.maxDiscountAmount}
-            onChange={(e) => setCouponForm((prev) => ({ ...prev, maxDiscountAmount: e.target.value }))}
-          />
-          <input
-            className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white"
-            type="number"
-            min="1"
-            placeholder="Usage limit (optional)"
-            value={couponForm.usageLimit}
-            onChange={(e) => setCouponForm((prev) => ({ ...prev, usageLimit: e.target.value }))}
-          />
-          <input
-            className="rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white md:col-span-2"
-            type="datetime-local"
-            value={couponForm.expiresAt}
-            onChange={(e) => setCouponForm((prev) => ({ ...prev, expiresAt: e.target.value }))}
-          />
-          <button className="rounded-xl border border-white bg-white px-3 py-2 font-semibold text-black" type="submit" disabled={couponLoading}>
-            {couponLoading ? 'Creating...' : 'Create Coupon'}
-          </button>
-        </form>
 
-        <div className="mt-4 space-y-2">
-          {coupons.map((coupon) => (
-            <div key={coupon._id} className="grid gap-2 rounded-xl border border-neutral-700 bg-black p-3 md:grid-cols-[1fr_auto_auto_auto] md:items-center">
-              <div>
-                <p className="font-semibold">{coupon.code}</p>
-                <p className="text-xs text-neutral-300">
-                  {coupon.type === 'percent' ? `${coupon.value}% off` : `₹${coupon.value} off`} • Min ₹{coupon.minOrderAmount || 0}
-                </p>
-              </div>
-              <p className="text-xs text-neutral-300">Used: {coupon.usedCount}{coupon.usageLimit ? `/${coupon.usageLimit}` : ''}</p>
-              <p className="text-xs text-neutral-300">{coupon.expiresAt ? `Expires: ${new Date(coupon.expiresAt).toLocaleDateString()}` : 'No Expiry'}</p>
-              <span className="rounded-full border border-neutral-500 bg-neutral-900 px-3 py-1 text-xs uppercase text-white">
-                {coupon.isActive ? 'active' : 'inactive'}
-              </span>
+        <section className="rounded-[2rem] border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-2xl">
+          <h3 className="mb-6 text-xl font-bold text-white">Manage Inventory</h3>
+          <div className="space-y-4">
+            {products.map((item) => (
+              <article key={item._id} className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/10">
+                <div className="grid gap-4 md:grid-cols-[1fr_auto_auto_auto] md:items-end">
+                  <div>
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-cyan-400/80">{item.brand}</p>
+                    <h4 className="text-xl font-bold text-white mb-1">{item.name}</h4>
+                    <p className="text-sm font-semibold text-white/50">{item.gender} • {item.category}</p>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Price (₹)</label>
+                    <input
+                      className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-2 text-sm font-bold text-white outline-none focus:border-cyan-500/50 transition-colors md:w-32"
+                      type="number"
+                      min="0"
+                      value={edits[item._id]?.price ?? ''}
+                      onChange={(e) => setEdits((prev) => ({ ...prev, [item._id]: { ...prev[item._id], price: e.target.value } }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Stock</label>
+                    <input
+                      className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-2 text-sm font-bold text-white outline-none focus:border-cyan-500/50 transition-colors md:w-32"
+                      type="number"
+                      min="0"
+                      value={edits[item._id]?.quantity ?? ''}
+                      onChange={(e) => setEdits((prev) => ({ ...prev, [item._id]: { ...prev[item._id], quantity: e.target.value } }))}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2 mt-2 md:mt-0">
+                    <button
+                      type="button"
+                      className="rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white transition hover:bg-white/20"
+                      onClick={() => setInfoOpenId((prev) => (prev === item._id ? '' : item._id))}
+                    >
+                      Image/Info
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-red-400 transition hover:bg-red-500/20"
+                      onClick={() => {
+                        if (window.confirm('Delete this product?')) deleteProduct(item._id);
+                      }}
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-2 text-[10px] font-bold uppercase tracking-widest text-white shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40 disabled:opacity-50 disabled:hover:scale-100"
+                      disabled={savingId === item._id}
+                      onClick={() => updatePricingAndStock(item._id)}
+                    >
+                      {savingId === item._id ? 'Saving...' : 'Save'}
+                    </button>
+                  </div>
+                </div>
+
+                {infoOpenId === item._id && (
+                  <div className="mt-6 rounded-2xl border border-white/10 bg-black/40 p-4">
+                    <div className="flex gap-4">
+                      <img src={toAssetUrl(item._id === infoOpenId && edits[item._id]?.image ? edits[item._id].image : item.image)} alt={item.name} className="h-24 w-24 rounded-xl object-cover border border-white/10" />
+                      <div className="flex-1">
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Image URL</label>
+                        <input
+                          className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors"
+                          type="text"
+                          value={edits[item._id]?.image ?? ''}
+                          onChange={(e) => setEdits((prev) => ({ ...prev, [item._id]: { ...prev[item._id], image: e.target.value } }))}
+                        />
+                        <p className="mt-2 text-xs text-white/40">Product ID: {item._id}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-[2rem] border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-2xl">
+          <h3 className="mb-6 text-xl font-bold text-white">Manage Orders</h3>
+          <div className="space-y-4">
+            {allOrders.map((order) => (
+              <article key={order._id} className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/10">
+                <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-center">
+                  <div>
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-cyan-400">ID: <span className="text-white/80 font-mono ml-2">{order._id}</span></p>
+                    <p className="text-lg font-bold text-white mt-1">{order.user?.email || 'Guest User'}</p>
+                    <p className="text-sm font-semibold text-white/50 mt-1">Total: <span className="text-white">₹{order.totalAmount}</span></p>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Status</label>
+                    <select
+                      className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm font-bold text-white outline-none focus:border-cyan-500/50 transition-colors md:w-48 capitalize"
+                      value={orderEdits[order._id] || order.status}
+                      onChange={(e) => setOrderEdits((prev) => ({ ...prev, [order._id]: e.target.value }))}
+                    >
+                      <option value="placed">Placed</option>
+                      <option value="processing">Processing</option>
+                      <option value="shipped">Shipped</option>
+                      <option value="delivered">Delivered</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                  <div className="md:mt-5">
+                    <button
+                      type="button"
+                      className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-3 text-xs font-bold uppercase tracking-widest text-white shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40 disabled:opacity-50 disabled:hover:scale-100"
+                      disabled={orderSavingId === order._id || !orderEdits[order._id] || orderEdits[order._id] === order.status}
+                      onClick={() => updateOrderStatus(order._id)}
+                    >
+                      {orderSavingId === order._id ? 'Updating...' : 'Update Status'}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-[2rem] border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-2xl">
+          <h3 className="mb-6 text-xl font-bold text-white">Coupons & Discounts</h3>
+          <form className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end" onSubmit={createCoupon}>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Code</label>
+              <input required className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors uppercase" placeholder="e.g. SAVE20" value={couponForm.code} onChange={(e) => setCouponForm((prev) => ({ ...prev, code: e.target.value.toUpperCase() }))} />
             </div>
-          ))}
-          {coupons.length === 0 && <p className="text-sm text-neutral-300">No coupons created yet.</p>}
-        </div>
-      </section>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Type</label>
+              <select className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm font-medium text-white outline-none focus:border-cyan-500/50 transition-colors" value={couponForm.type} onChange={(e) => setCouponForm((prev) => ({ ...prev, type: e.target.value }))}>
+                <option value="percent">Percent (%)</option>
+                <option value="fixed">Fixed (₹)</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Value</label>
+              <input required type="number" min="1" className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" value={couponForm.value} onChange={(e) => setCouponForm((prev) => ({ ...prev, value: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Min Order (₹)</label>
+              <input type="number" min="0" className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" value={couponForm.minOrderAmount} onChange={(e) => setCouponForm((prev) => ({ ...prev, minOrderAmount: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Max Discount (₹)</label>
+              <input type="number" min="0" className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" value={couponForm.maxDiscountAmount} onChange={(e) => setCouponForm((prev) => ({ ...prev, maxDiscountAmount: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Usage Limit</label>
+              <input type="number" min="1" className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" value={couponForm.usageLimit} onChange={(e) => setCouponForm((prev) => ({ ...prev, usageLimit: e.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Expiry Date</label>
+              <input type="datetime-local" className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" value={couponForm.expiresAt} onChange={(e) => setCouponForm((prev) => ({ ...prev, expiresAt: e.target.value }))} />
+            </div>
+            <div>
+              <button className="w-full rounded-xl bg-white px-6 py-3 text-xs font-bold uppercase tracking-widest text-black transition-all hover:bg-neutral-200 disabled:opacity-50" type="submit" disabled={couponLoading}>
+                {couponLoading ? 'Creating...' : 'Create Coupon'}
+              </button>
+            </div>
+          </form>
 
-      {status && <p className="mt-4 rounded-xl border border-neutral-600 bg-neutral-900 px-3 py-2 text-sm text-white">{status}</p>}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {coupons.length === 0 && <p className="text-white/50 md:col-span-2 lg:col-span-3">No active coupons found.</p>}
+            {coupons.map((coupon) => (
+              <article key={coupon._id} className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl">
+                <div className="absolute top-0 right-0 rounded-bl-2xl bg-black/40 px-3 py-1.5 backdrop-blur-md border-b border-l border-white/10">
+                  <span className={`text-[10px] font-bold uppercase tracking-widest ${coupon.isActive ? 'text-emerald-400' : 'text-red-400'}`}>
+                    {coupon.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                <h4 className="text-2xl font-black text-white">{coupon.code}</h4>
+                <div className="mt-2 inline-flex rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-3 py-1 text-xs font-bold text-white shadow-lg shadow-blue-500/20">
+                  {coupon.type === 'percent' ? `${coupon.value}% OFF` : `₹${coupon.value} OFF`}
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                  {coupon.minOrderAmount > 0 && (
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-white/50">Min Order</p>
+                      <p className="font-semibold text-white">₹{coupon.minOrderAmount}</p>
+                    </div>
+                  )}
+                  {coupon.maxDiscountAmount > 0 && (
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-white/50">Max Disc</p>
+                      <p className="font-semibold text-white">₹{coupon.maxDiscountAmount}</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 flex justify-between items-end border-t border-white/10 pt-4">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-white/50">Usage</p>
+                    <p className="text-sm font-semibold text-white">{coupon.usedCount} <span className="text-white/50">{coupon.usageLimit ? `/ ${coupon.usageLimit}` : 'total'}</span></p>
+                  </div>
+                  {coupon.expiresAt && (
+                    <div className="text-right">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-white/50">Expires</p>
+                      <p className="text-xs font-semibold text-white/80">{new Date(coupon.expiresAt).toLocaleDateString()}</p>
+                    </div>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {status && (
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 rounded-2xl border border-white/10 bg-black/80 px-6 py-4 backdrop-blur-2xl shadow-2xl z-50 transition-all animate-pulse">
+          <p className="text-sm font-bold text-white">{status}</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -1111,13 +1169,14 @@ function CollectionPage({ gender, filters, token, addToCart, toggleFavorite, isF
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-6">
-      <div className="mb-4 rounded-2xl border border-neutral-700 bg-neutral-950 p-5 backdrop-blur-xl">
-        <h2 className="text-3xl font-black">{gender === 'men' ? 'Men Collection' : 'Women Collection'}</h2>
-        <p className="text-neutral-300">Choose styles, save favorites, and launch instant try-on.</p>
+      <div className="mb-8 overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-blue-950/40 to-black p-8 backdrop-blur-2xl shadow-2xl relative">
+        <div className="absolute -top-40 -right-40 h-80 w-80 rounded-full bg-cyan-600/20 blur-[100px]" />
+        <h2 className="text-4xl font-black text-white relative z-10">{gender === 'men' ? 'Men Collection' : 'Women Collection'}</h2>
+        <p className="mt-2 text-white/50 relative z-10">Choose styles, save favorites, and launch instant try-on.</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        <aside className="rounded-2xl border border-neutral-700 bg-neutral-950 p-4 backdrop-blur-xl">
+        <aside className="rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur-2xl shadow-xl h-fit">
           <h3 className="mb-3 font-semibold">Filters</h3>
           <div className="space-y-2 text-sm">
             {filters.map((category) => (
@@ -1151,40 +1210,49 @@ function CollectionPage({ gender, filters, token, addToCart, toggleFavorite, isF
 
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 items-start content-start">
           {visibleProducts.map((product) => (
-            <article key={product._id} className="group rounded-2xl border border-neutral-700 bg-neutral-950 p-3 backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-xl flex flex-col">
-              <Link to={`/product/${product._id}`} className="block overflow-hidden rounded-xl mb-3">
-                <img src={toAssetUrl(product.image)} alt={product.name} className="h-72 w-full object-cover transition duration-300 group-hover:scale-105" />
+            <article key={product._id} className="group relative overflow-hidden flex flex-col rounded-3xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm transition-all duration-500 hover:-translate-y-2 hover:border-white/20 hover:bg-white/10 hover:shadow-2xl hover:shadow-blue-500/20">
+              <Link to={`/product/${product._id}`} className="block relative overflow-hidden rounded-2xl bg-black mb-4">
+                <img src={toAssetUrl(product.image)} alt={product.name} className="h-72 w-full object-cover opacity-90 transition-all duration-700 group-hover:scale-110 group-hover:opacity-100" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
               </Link>
-              <p className="mt-auto text-xs text-neutral-300">{product.brand}</p>
-              <Link to={`/product/${product._id}`}>
-                <h3 className="line-clamp-1 text-lg font-semibold hover:text-neutral-300">{product.name}</h3>
-              </Link>
-              <p className="text-sm text-neutral-200">{starsFromRating(product.rating)} <span className="text-neutral-300">({Number(product.rating || 0).toFixed(1)})</span></p>
-              <p className="text-2xl font-bold text-white">₹{product.price}</p>
-              <p className="text-xs text-neutral-300">Available: {Number(product.quantity || 0)}</p>
-              <p className="text-xs text-neutral-300">Sizes: {(product.sizes || []).join(', ')}</p>
+              <div className="flex flex-col flex-1 px-1">
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-cyan-400/80">{product.brand}</p>
+                <Link to={`/product/${product._id}`}>
+                  <h3 className="line-clamp-1 text-lg font-bold text-white transition-colors group-hover:text-cyan-300">{product.name}</h3>
+                </Link>
+                <p className="mt-1 flex items-center gap-1 text-xs font-medium text-yellow-400">
+                  ★ {Number(product.rating || 0).toFixed(1)}
+                </p>
 
-              <select
-                className="mt-2 w-full rounded-xl border border-neutral-600 bg-black px-2 py-2 text-white"
-                value={sizes[product._id] || ''}
-                onChange={(event) => setSizes((prev) => ({ ...prev, [product._id]: event.target.value }))}
-              >
-                <option value="">Select size</option>
-                {(product.sizes || ['S', 'M', 'L', 'XL']).map((size) => (
-                  <option key={size} value={size}>{size}</option>
-                ))}
-              </select>
+                <div className="mt-3 flex items-center justify-between">
+                  <p className="text-2xl font-black text-white">₹{product.price}</p>
+                  <p className="text-[10px] font-bold tracking-widest uppercase text-white/40">In Stock: {Number(product.quantity || 0)}</p>
+                </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" className="rounded-xl border border-neutral-500 bg-neutral-900 px-2 py-2 text-sm text-white" onClick={() => toggleFavorite(product._id)}>
-                  {isFavorite(product._id) ? '★ Saved' : '☆ Save'}
-                </button>
-                <button type="button" className="rounded-xl bg-white px-2 py-2 text-sm font-semibold text-black" onClick={() => onTryOn(product._id)}>
-                  Quick Try-On
-                </button>
-                <button type="button" className="col-span-2 rounded-xl border border-neutral-500 bg-black px-2 py-2 text-sm text-white" onClick={() => addToCart(product._id, sizes[product._id] || 'M')}>
-                  Add to Cart
-                </button>
+                <div className="mt-4 flex gap-2 w-full">
+                  <select
+                    className="flex-1 rounded-xl border border-white/10 bg-black/50 px-3 py-2.5 text-xs font-bold text-white outline-none focus:border-cyan-500/50"
+                    value={sizes[product._id] || ''}
+                    onChange={(event) => setSizes((prev) => ({ ...prev, [product._id]: event.target.value }))}
+                  >
+                    <option value="">Size</option>
+                    {(product.sizes || ['S', 'M', 'L', 'XL']).map((size) => (
+                      <option key={size} value={size}>{size}</option>
+                    ))}
+                  </select>
+                  <button type="button" className="flex items-center justify-center rounded-xl border border-white/10 bg-black/50 px-4 transition hover:bg-white/10 hover:text-cyan-400" onClick={() => toggleFavorite(product._id)}>
+                    {isFavorite(product._id) ? '★' : '☆'}
+                  </button>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button type="button" className="flex items-center justify-center rounded-xl border border-white/20 bg-white/5 py-2.5 text-xs font-bold text-white transition hover:bg-white/15" onClick={() => addToCart(product._id, sizes[product._id] || 'M')}>
+                    Add to Cart
+                  </button>
+                  <button type="button" className="flex items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-500/25 transition hover:scale-[1.02]" onClick={() => onTryOn(product._id)}>
+                    AI Try-On
+                  </button>
+                </div>
               </div>
             </article>
           ))}
@@ -1398,19 +1466,23 @@ function ProductDetailsPage({ token, addToCart, toggleFavorite, isFavorite }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8">
       <section className="grid gap-6 rounded-3xl border border-neutral-700 bg-neutral-950 p-5 shadow-sm lg:grid-cols-2">
-        <div className="overflow-hidden rounded-2xl border border-neutral-700 bg-neutral-900">
-          <img src={toAssetUrl(product.image)} alt={product.name} className="h-[520px] w-full object-cover" />
+        <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-black/40">
+          <img src={toAssetUrl(product.image)} alt={product.name} className="h-[560px] w-full object-cover transition-transform duration-700 hover:scale-105" />
         </div>
 
-        <div>
-          <p className="text-sm uppercase tracking-widest text-neutral-300">{product.brand}</p>
-          <h2 className="text-3xl font-black">{product.name}</h2>
-          <p className="mt-1 text-neutral-200">{starsFromRating(product.rating)} <span className="text-neutral-400">({Number(product.rating || 0).toFixed(1)})</span></p>
-          <p className="mt-3 text-3xl font-bold text-white">₹{product.price}</p>
-          <p className="text-sm text-neutral-300">Available: {Number(product.quantity || 0)}</p>
-          <p className="text-sm text-neutral-300">Available sizes: {(product.sizes || []).join(', ')}</p>
+        <div className="flex flex-col justify-center">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-400">{product.brand}</p>
+          <h2 className="mt-2 text-4xl font-black text-white">{product.name}</h2>
+          <p className="mt-3 flex items-center gap-2 text-sm font-medium text-yellow-400">
+            ★ {Number(product.rating || 0).toFixed(1)} <span className="text-white/30">•</span> <span className="text-white/40">Verified Reviews</span>
+          </p>
+          <p className="mt-6 text-4xl font-black text-white">₹{product.price}</p>
 
-          <label className="mt-4 block text-sm">Select Size</label>
+          <div className="mt-8 flex items-center justify-between">
+            <label className="text-xs font-bold uppercase tracking-widest text-white/50">Select Size</label>
+            <p className="text-[10px] font-bold tracking-widest uppercase text-white/30">{Number(product.quantity || 0)} In Stock</p>
+          </div>
+
           <div className="mt-2 grid grid-cols-4 gap-2">
             {(product.sizes || ['S', 'M', 'L', 'XL']).map((size) => {
               const selected = selectedSize === size;
@@ -1418,9 +1490,10 @@ function ProductDetailsPage({ token, addToCart, toggleFavorite, isFavorite }) {
                 <button
                   key={size}
                   type="button"
-                  className={selected
-                    ? 'rounded-xl border border-neutral-900 bg-neutral-900 px-3 py-2 text-sm text-white'
-                    : 'rounded-xl border border-neutral-400 bg-white px-3 py-2 text-sm text-black hover:bg-neutral-200'}
+                  className={`rounded-xl border border-white/10 px-3 py-3 text-sm font-bold transition-all ${selected
+                    ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg shadow-blue-500/25 scale-105 border-transparent'
+                    : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                    }`}
                   onClick={() => setSelectedSize(size)}
                 >
                   {size}
@@ -1429,12 +1502,12 @@ function ProductDetailsPage({ token, addToCart, toggleFavorite, isFavorite }) {
             })}
           </div>
 
-          <div className="mt-5 rounded-2xl border border-neutral-700 bg-black p-4">
-            <h3 className="font-semibold text-white">Product Description</h3>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-300">
+          <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-cyan-400">Product Description</h3>
+            <p className="mt-4 text-sm leading-relaxed text-white/60">
               Elevate your wardrobe with the {product.name} from {product.brand}. Designed for both comfort and premium style, this piece features high-quality materials tailored for a modern fit. Whether you're dressing up or keeping it casual, its versatile design makes it a perfect addition to your collection.
             </p>
-            <ul className="mt-3 list-inside list-disc text-sm text-neutral-400 space-y-1">
+            <ul className="mt-4 list-inside list-disc text-sm text-white/50 space-y-2">
               <li>Premium, breathable fabric</li>
               <li>Modern, tailored styling</li>
               <li>Machine washable</li>
@@ -1500,23 +1573,23 @@ function ProductDetailsPage({ token, addToCart, toggleFavorite, isFavorite }) {
             </div>
           )}
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" className="rounded-xl border border-neutral-500 bg-neutral-900 px-3 py-2 text-white" onClick={() => toggleFavorite(product._id)}>
-              {isFavorite(product._id) ? '★ Saved' : '☆ Save'}
+          <div className="mt-8 grid grid-cols-2 gap-3">
+            <button type="button" className="rounded-xl border border-white/20 bg-white/5 px-4 py-3.5 text-sm font-bold text-white transition-all hover:bg-white/10" onClick={() => toggleFavorite(product._id)}>
+              {isFavorite(product._id) ? '★ Saved to Wishlist' : '☆ Save Item'}
             </button>
-            <button type="button" className="rounded-xl border border-neutral-500 bg-black px-3 py-2 text-white" onClick={() => addToCart(product._id, selectedSize || 'M')}>
+            <button type="button" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 text-sm font-bold text-white transition-all hover:bg-white/20" onClick={() => addToCart(product._id, selectedSize || 'M')}>
               Add to Cart
             </button>
             <button
               type="button"
-              className="col-span-2 rounded-xl border border-white bg-white px-3 py-2 font-semibold text-black"
+              className="col-span-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-4 py-4 text-sm font-bold text-white shadow-xl shadow-blue-500/30 transition-all hover:scale-[1.02] hover:shadow-blue-500/50 disabled:opacity-50 disabled:hover:scale-100 disabled:hover:shadow-none mt-2"
               disabled={processing || !avatarFile}
               onClick={runTryOn}
             >
               {processing ? (
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" />
-                  Processing Image...
+                <span className="inline-flex items-center justify-center gap-3">
+                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+                  Generating Try-On...
                 </span>
               ) : 'Process Virtual Try-On'}
             </button>
@@ -1664,19 +1737,42 @@ function FavoritesPage({ favorites, addToCart, toggleFavorite }) {
           if (!product) return null;
 
           return (
-            <article key={entry._id} className="rounded-2xl border border-neutral-700 bg-neutral-950 p-3 backdrop-blur-xl">
-              <img src={toAssetUrl(product.image)} alt={product.name} className="h-72 w-full rounded-xl object-cover" />
-              <h3 className="mt-3 text-lg font-semibold">{product.name}</h3>
-              <p className="text-neutral-300">₹{product.price}</p>
-              <select className="mt-2 w-full rounded-xl border border-neutral-600 bg-black px-2 py-2 text-white" value={sizes[product._id] || ''} onChange={(e) => setSizes((p) => ({ ...p, [product._id]: e.target.value }))}>
-                <option value="">Select size</option>
-                {(product.sizes || ['S', 'M', 'L', 'XL']).map((size) => (
-                  <option key={size} value={size}>{size}</option>
-                ))}
-              </select>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <button type="button" className="rounded-xl border border-neutral-500 bg-black px-3 py-2 text-white" onClick={() => addToCart(product._id, sizes[product._id] || 'M')}>Add</button>
-                <button type="button" className="rounded-xl bg-white px-3 py-2 text-black" onClick={() => toggleFavorite(product._id)}>Remove</button>
+            <article key={entry._id} className="group relative overflow-hidden flex flex-col rounded-3xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm transition-all duration-500 hover:-translate-y-2 hover:border-white/20 hover:bg-white/10 hover:shadow-2xl hover:shadow-cyan-500/20">
+              <Link to={`/product/${product._id}`} className="block relative overflow-hidden rounded-2xl bg-black mb-4">
+                <img src={toAssetUrl(product.image)} alt={product.name} className="h-72 w-full object-cover opacity-90 transition-all duration-700 group-hover:scale-110 group-hover:opacity-100" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              </Link>
+              <div className="flex flex-col flex-1 px-1">
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-cyan-400/80">{product.brand}</p>
+                <Link to={`/product/${product._id}`}>
+                  <h3 className="line-clamp-1 text-lg font-bold text-white transition-colors group-hover:text-cyan-300">{product.name}</h3>
+                </Link>
+
+                <div className="mt-3 flex items-center justify-between">
+                  <p className="text-2xl font-black text-white">₹{product.price}</p>
+                </div>
+
+                <div className="mt-4 flex gap-2 w-full">
+                  <select
+                    className="flex-1 rounded-xl border border-white/10 bg-black/50 px-3 py-2.5 text-xs font-bold text-white outline-none focus:border-cyan-500/50"
+                    value={sizes[product._id] || ''}
+                    onChange={(e) => setSizes((p) => ({ ...p, [product._id]: e.target.value }))}
+                  >
+                    <option value="">Size</option>
+                    {(product.sizes || ['S', 'M', 'L', 'XL']).map((size) => (
+                      <option key={size} value={size}>{size}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button type="button" className="flex items-center justify-center rounded-xl border border-white/20 bg-white/5 py-2.5 text-xs font-bold text-white transition hover:bg-white/15 hover:text-red-400" onClick={() => toggleFavorite(product._id)}>
+                    Remove
+                  </button>
+                  <button type="button" className="flex items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-500/25 transition hover:scale-[1.02]" onClick={() => addToCart(product._id, sizes[product._id] || 'M')}>
+                    Add to Cart
+                  </button>
+                </div>
               </div>
             </article>
           );
@@ -1688,33 +1784,77 @@ function FavoritesPage({ favorites, addToCart, toggleFavorite }) {
 
 function CartPage({ cart, updateCartItem, removeCartItem }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6">
-      <h2 className="mb-4 text-3xl font-black">Shopping Cart</h2>
-      {cart.items.length === 0 && <p className="text-neutral-300">Your cart is empty.</p>}
-
-      <div className="space-y-3">
-        {cart.items.map((item) => (
-          <article key={item._id} className="grid gap-3 rounded-2xl border border-neutral-700 bg-neutral-950 p-4 backdrop-blur-xl md:grid-cols-[90px_1fr_auto] md:items-center">
-            <img src={toAssetUrl(item.product?.image)} alt={item.product?.name || 'product'} className="h-20 w-20 rounded-xl object-cover" />
-            <div>
-              <h3 className="font-semibold">{item.product?.name}</h3>
-              <p className="text-sm text-neutral-300">Size: {item.size}</p>
-              <p className="text-sm text-neutral-300">Quantity: {item.quantity}</p>
-              <p className="text-sm text-neutral-300">Subtotal: ₹{item.subtotal}</p>
-            </div>
-            <div className="flex gap-2">
-              <button type="button" className="rounded-xl border border-neutral-500 bg-neutral-900 px-3 py-1 text-white" onClick={() => updateCartItem(item._id, 'inc')}>+</button>
-              <button type="button" className="rounded-xl border border-neutral-500 bg-neutral-900 px-3 py-1 text-white" onClick={() => updateCartItem(item._id, 'dec')}>-</button>
-              <button type="button" className="rounded-xl bg-white px-3 py-1 text-black" onClick={() => removeCartItem(item._id)}>Remove</button>
-            </div>
-          </article>
-        ))}
+    <div className="mx-auto max-w-6xl px-4 pt-8">
+      <div className="mb-8 rounded-[2rem] border border-white/10 bg-gradient-to-br from-blue-950/40 to-black p-8 backdrop-blur-2xl shadow-2xl">
+        <h2 className="text-4xl font-black text-white">Your Cart</h2>
+        <p className="mt-2 text-white/50">Review your items and proceed to checkout.</p>
       </div>
 
-      <p className="mt-5 text-2xl font-bold text-white">Total: ₹{cart.totalAmount || 0}</p>
-      <Link to="/checkout" className="mt-4 inline-block rounded-xl border border-white bg-white px-5 py-2 font-semibold text-black">
-        Proceed to Checkout
-      </Link>
+      {cart.items.length === 0 ? (
+        <div className="rounded-3xl border border-white/10 bg-black/40 p-12 text-center backdrop-blur-xl">
+          <p className="text-lg text-white/60">Your cart is empty.</p>
+          <Link to="/" className="mt-6 inline-block rounded-xl bg-white/10 px-6 py-3 font-bold text-white transition hover:bg-white/20 hover:text-cyan-400">
+            Continue Shopping
+          </Link>
+        </div>
+      ) : (
+        <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+          <div className="space-y-4">
+            {cart.items.map((item) => (
+              <article key={item._id} className="group flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/5 p-4 backdrop-blur-md transition hover:border-white/20 hover:bg-white/10 sm:flex-row sm:items-center">
+                <div className="relative overflow-hidden rounded-2xl bg-black sm:w-32 sm:shrink-0">
+                  <img src={toAssetUrl(item.product?.image)} alt={item.product?.name || 'product'} className="h-32 w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                </div>
+                <div className="flex flex-1 flex-col justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold text-white transition group-hover:text-cyan-300">{item.product?.name}</h3>
+                    <p className="mt-1 text-xs font-bold uppercase tracking-widest text-cyan-400/80">Size: {item.size}</p>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between">
+                    <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/50 p-1">
+                      <button type="button" className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-white transition hover:bg-white/20" onClick={() => updateCartItem(item._id, 'dec')}>-</button>
+                      <span className="w-8 text-center text-sm font-bold text-white">{item.quantity}</span>
+                      <button type="button" className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-white transition hover:bg-white/20" onClick={() => updateCartItem(item._id, 'inc')}>+</button>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xl font-black text-white">₹{item.subtotal}</p>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" className="absolute right-4 top-4 text-white/40 transition hover:text-red-400 sm:static sm:self-start sm:p-2" onClick={() => removeCartItem(item._id)}>
+                  ✕
+                </button>
+              </article>
+            ))}
+          </div>
+
+          <aside className="rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur-2xl shadow-xl h-fit">
+            <h3 className="mb-4 text-xl font-bold text-white">Order Summary</h3>
+            <div className="space-y-3 text-sm text-white/70">
+              <div className="flex justify-between">
+                <span>Subtotal ({cart.items.length} items)</span>
+                <span className="font-semibold text-white">₹{cart.totalAmount || 0}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Shipping</span>
+                <span className="font-semibold text-green-400">Free</span>
+              </div>
+            </div>
+            <div className="my-6 h-px w-full bg-white/10" />
+            <div className="flex items-end justify-between">
+              <span className="text-sm font-bold uppercase tracking-widest text-white/50">Total</span>
+              <span className="text-3xl font-black text-white">₹{cart.totalAmount || 0}</span>
+            </div>
+
+            <Link to="/checkout" className="mt-8 block w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-4 text-center font-bold text-white shadow-xl shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40 hover:from-cyan-500 hover:to-blue-500">
+              Proceed to Secure Checkout
+            </Link>
+            <p className="mt-4 text-center text-xs font-semibold uppercase tracking-widest text-white/30">
+              Free Shipping • Secure Payment
+            </p>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
@@ -1827,15 +1967,18 @@ function CheckoutPage({ cart, user, onCheckout }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-5 px-4 pt-6 lg:grid-cols-2">
-      <section className="rounded-3xl border border-neutral-700 bg-neutral-950 p-5 backdrop-blur-xl">
-        <h2 className="text-3xl font-black">Secure Checkout</h2>
-        <div className="mt-4 space-y-3">
+    <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-8 lg:grid-cols-[1fr_400px]">
+      <section className="rounded-[2rem] border border-white/10 bg-black/40 p-8 backdrop-blur-2xl shadow-2xl relative overflow-hidden">
+        <div className="absolute -top-40 -left-40 h-80 w-80 rounded-full bg-blue-600/10 blur-[100px]" />
+
+        <h2 className="text-3xl font-black text-white relative z-10 mb-8">Secure Checkout</h2>
+
+        <div className="mt-4 space-y-6 relative z-10">
 
           {addresses.length > 0 && (
-            <div className="space-y-1">
-              <label className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Saved Address</label>
-              <select className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" onChange={handleAddressSelect} defaultValue="new">
+            <div className="space-y-2 rounded-2xl border border-white/5 bg-white/5 p-5">
+              <label className="text-[10px] font-bold uppercase tracking-widest text-cyan-400/80">Saved Address</label>
+              <select className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm font-semibold text-white outline-none focus:border-cyan-500/50" onChange={handleAddressSelect} defaultValue="new">
                 <option value="new">Use New Address</option>
                 {addresses.map((addr) => (
                   <option key={addr._id} value={addr._id}>{addr.flat}, {addr.street}, {addr.city} – {addr.pincode}</option>
@@ -1844,74 +1987,109 @@ function CheckoutPage({ cart, user, onCheckout }) {
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {[['flat', 'Flat / House No.', 'e.g. Flat 4B'], ['street', 'Street', 'e.g. Fashion Ave'], ['city', 'City', 'e.g. Mumbai'], ['state', 'State', 'e.g. Maharashtra']].map(([field, label, ph]) => (
-              <div key={field} className="space-y-1">
-                <label className="text-xs font-semibold uppercase tracking-widest text-neutral-400">{label}</label>
-                <input disabled={usingSaved} className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white disabled:opacity-50" type="text" placeholder={ph} value={addressForm[field]} onChange={(e) => setAddressForm(p => ({ ...p, [field]: e.target.value }))} />
+              <div key={field} className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/50">{label}</label>
+                <input disabled={usingSaved} className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 disabled:opacity-50 disabled:bg-black/30 transition-colors" type="text" placeholder={ph} value={addressForm[field]} onChange={(e) => setAddressForm(p => ({ ...p, [field]: e.target.value }))} />
               </div>
             ))}
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-semibold uppercase tracking-widest text-neutral-400">PIN Code</label>
-            <input disabled={usingSaved} className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white disabled:opacity-50" type="text" placeholder="e.g. 400001" maxLength={6} inputMode="numeric" value={addressForm.pincode} onChange={(e) => setAddressForm(p => ({ ...p, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} />
+          <div className="space-y-1.5 sm:col-span-2 sm:max-w-[50%]">
+            <label className="text-[10px] font-bold uppercase tracking-widest text-white/50">PIN Code</label>
+            <input disabled={usingSaved} className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 disabled:opacity-50 disabled:bg-black/30 transition-colors" type="text" placeholder="e.g. 400001" maxLength={6} inputMode="numeric" value={addressForm.pincode} onChange={(e) => setAddressForm(p => ({ ...p, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} />
           </div>
 
-          <div className="my-3 h-px w-full bg-neutral-700" />
+          <div className="my-6 h-px w-full bg-white/10" />
 
-          <div className="grid grid-cols-[1fr_auto] gap-2">
-            <input className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="text" placeholder="Coupon code" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} />
-            <button type="button" className="rounded-xl border border-neutral-400 bg-neutral-900 px-3 py-2 text-white" onClick={applyCoupon} disabled={applyingCoupon}>{applyingCoupon ? '...' : 'Apply'}</button>
+          <div className="grid grid-cols-[1fr_auto] gap-3">
+            <input className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" type="text" placeholder="Got a coupon code?" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} />
+            <button type="button" className="rounded-xl border border-transparent bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20 hover:text-cyan-400" onClick={applyCoupon} disabled={applyingCoupon}>{applyingCoupon ? '...' : 'Apply'}</button>
           </div>
 
-          <div className="my-2 h-px w-full bg-neutral-700" />
+          <div className="my-6 h-px w-full bg-white/10" />
 
           {/* Primary: Razorpay */}
-          <button type="button" id="btn-pay-razorpay" className="w-full rounded-xl bg-[#002970] px-4 py-3 font-bold text-white transition hover:bg-[#003a8c] disabled:opacity-60" onClick={payWithRazorpay} disabled={razorpayLoading}>
-            {razorpayLoading ? 'Opening Razorpay...' : '💳 Pay with Razorpay'}
+          <button type="button" id="btn-pay-razorpay" className="relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-blue-700 to-indigo-800 px-6 py-4 font-bold text-white shadow-xl shadow-blue-900/40 transition-all hover:scale-[1.02] hover:shadow-blue-900/60 disabled:opacity-60 disabled:hover:scale-100" onClick={payWithRazorpay} disabled={razorpayLoading}>
+            <div className="absolute inset-0 bg-white/10 opacity-0 transition-opacity hover:opacity-100" />
+            <span className="relative z-10 flex items-center justify-center gap-2">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
+              {razorpayLoading ? 'Initiating Secure Payment...' : 'Pay securely with Razorpay'}
+            </span>
           </button>
 
-          <div className="flex items-center gap-3 text-xs text-neutral-500">
-            <div className="h-px flex-1 bg-neutral-700" /> or pay manually <div className="h-px flex-1 bg-neutral-700" />
+          <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-widest text-white/30">
+            <div className="h-px flex-1 bg-white/10" /> OR PAY MANUALLY <div className="h-px flex-1 bg-white/10" />
           </div>
 
           {/* Manual: COD / UPI / Card */}
-          <select className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-            <option value="COD">Cash on Delivery</option>
-            <option value="UPI">UPI</option>
-            <option value="Card">Card</option>
-          </select>
-          {(paymentMethod === 'UPI' || paymentMethod === 'Card') && (
-            <input className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="text" placeholder="Transaction / UTR reference" value={transactionRef} onChange={(e) => setTransactionRef(e.target.value)} />
-          )}
-          <button type="button" id="btn-place-order" className="w-full rounded-xl border border-neutral-500 bg-neutral-900 px-3 py-2 text-sm text-white hover:bg-neutral-800" onClick={placeOrder}>
-            Place Order ({paymentMethod})
-          </button>
+          <div className="rounded-2xl border border-white/5 bg-white/5 p-5 space-y-4">
+            <select className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm font-semibold text-white outline-none focus:border-cyan-500/50" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+              <option value="COD">Cash on Delivery</option>
+              <option value="UPI">UPI</option>
+              <option value="Card">Card</option>
+            </select>
+            {(paymentMethod === 'UPI' || paymentMethod === 'Card') && (
+              <input className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50" type="text" placeholder="Transaction / UTR reference" value={transactionRef} onChange={(e) => setTransactionRef(e.target.value)} />
+            )}
+            <button type="button" id="btn-place-order" className="w-full rounded-xl border border-white/10 bg-white/10 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/20 hover:text-cyan-400" onClick={placeOrder}>
+              Complete Order ({paymentMethod})
+            </button>
+          </div>
         </div>
-        {status && <p className="mt-4 rounded-xl border border-neutral-600 bg-neutral-900 px-3 py-2 text-sm text-white">{status}</p>}
+
+        {status && (
+          <div className={`mt-6 rounded-xl border px-4 py-3 text-sm font-medium ${status.toLowerCase().includes('success') ? 'border-green-500/30 bg-green-500/10 text-green-400' : 'border-blue-500/30 bg-blue-500/10 text-blue-400'}`}>
+            {status}
+          </div>
+        )}
       </section>
 
-      <section className="rounded-3xl border border-neutral-700 bg-neutral-950 p-5 backdrop-blur-xl">
-        <h3 className="text-2xl font-bold">Order Summary</h3>
-        <div className="mt-4 space-y-2">
+      <section className="rounded-[2rem] border border-white/10 bg-black/40 p-8 backdrop-blur-2xl shadow-xl h-fit">
+        <h3 className="text-xl font-bold text-white">Order Summary</h3>
+        <div className="mt-6 space-y-4">
           {cart.items.map((item) => (
-            <div key={item._id} className="flex items-center gap-3 rounded-xl border border-neutral-700 bg-black p-2">
-              <img src={toAssetUrl(item.product?.image)} alt={item.product?.name || 'product'} className="h-14 w-14 rounded-lg object-cover" />
+            <div key={item._id} className="group flex items-center gap-4 rounded-2xl border border-white/5 bg-white/5 p-3 transition hover:border-white/10 hover:bg-white/10">
+              <img src={toAssetUrl(item.product?.image)} alt={item.product?.name || 'product'} className="h-16 w-16 rounded-xl object-cover" />
               <div className="flex-1">
-                <p className="text-sm font-semibold">{item.product?.name}</p>
-                <p className="text-xs text-neutral-300">Size: {item.size} • Qty: {item.quantity}</p>
+                <p className="text-sm font-bold text-white line-clamp-1 group-hover:text-cyan-300 transition-colors">{item.product?.name}</p>
+                <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-cyan-400/80">Size: {item.size} • Qty: {item.quantity}</p>
               </div>
-              <p className="font-semibold">₹{item.subtotal}</p>
+              <p className="font-black text-white">₹{item.subtotal}</p>
             </div>
           ))}
         </div>
-        <div className="mt-4 space-y-1 text-sm text-neutral-300">
-          <p>Subtotal: ₹{subtotal}</p>
-          <p>Discount: ₹{discountAmount}</p>
+
+        <div className="my-6 h-px w-full bg-white/10" />
+
+        <div className="space-y-3 text-sm text-white/70">
+          <div className="flex justify-between">
+            <span>Subtotal</span>
+            <span className="font-semibold text-white">₹{subtotal}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Shipping</span>
+            <span className="font-semibold text-green-400">Free</span>
+          </div>
+          {discountAmount > 0 && (
+            <div className="flex justify-between text-cyan-400">
+              <span>Discount applied</span>
+              <span className="font-semibold">-₹{discountAmount}</span>
+            </div>
+          )}
         </div>
-        <p className="mt-1 text-2xl font-bold text-white">Total: ₹{finalTotal}</p>
-        <p className="mt-2 text-xs text-neutral-500">Secure payment • Cards, UPI & Wallets via Razorpay</p>
+
+        <div className="my-6 h-px w-full bg-white/10" />
+
+        <div className="flex items-end justify-between">
+          <span className="text-sm font-bold uppercase tracking-widest text-white/50">Total Pay</span>
+          <span className="text-4xl font-black text-white">₹{finalTotal}</span>
+        </div>
+        <p className="mt-6 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white/30">
+          <svg className="h-4 w-4 text-green-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+          256-bit Encrypted Checkout
+        </p>
       </section>
     </div>
   );
@@ -1964,128 +2142,171 @@ function OrdersPage({ orders }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6">
-      <h2 className="mb-4 text-3xl font-black">My Orders</h2>
-      {orders.length === 0 && <p className="text-neutral-300">No orders yet.</p>}
+    <div className="mx-auto max-w-5xl px-4 pt-8">
+      <div className="mb-8 rounded-[2rem] border border-white/10 bg-gradient-to-br from-blue-950/40 to-black p-8 backdrop-blur-2xl shadow-2xl relative overflow-hidden">
+        <div className="absolute -bottom-40 -right-40 h-80 w-80 rounded-full bg-cyan-600/10 blur-[100px]" />
+        <h2 className="text-4xl font-black text-white relative z-10">My Orders</h2>
+        <p className="mt-2 text-white/50 relative z-10">Track, manage, and review your purchases.</p>
+      </div>
 
-      <div className="space-y-3">
-        {orders.map((order) => (
-          <article key={order._id} className="rounded-2xl border border-neutral-700 bg-neutral-950 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-neutral-300">Order ID: {order._id}</p>
-              <span className="rounded-full border border-neutral-500 bg-black px-3 py-1 text-xs uppercase text-white">
-                {order.status}
-              </span>
-            </div>
-            <p className="mt-1 text-sm text-neutral-300">Payment: {order.paymentMethod}</p>
-            <p className="mt-1 text-sm text-neutral-300">Subtotal: ₹{order.subtotalAmount || order.totalAmount}</p>
-            <p className="mt-1 text-sm text-neutral-300">Discount: ₹{order.discountAmount || 0} {order.couponCode ? `(Coupon: ${order.couponCode})` : ''}</p>
-            <p className="mt-1 text-sm text-neutral-300">Total: ₹{order.totalAmount}</p>
-
-            {order.shippingAddress?.location && (
-              <div className="mt-2 rounded-xl border border-neutral-700 bg-neutral-900/50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Shipping To</p>
-                <p className="mt-1 text-sm text-white">{order.shippingAddress.location}</p>
-                <p className="text-xs text-neutral-400">PIN: {order.shippingAddress.pincode}</p>
-              </div>
-            )}
-
-            {order.status !== 'cancelled' ? (
-              <div className="mt-3 rounded-xl border border-neutral-700 bg-black p-3">
-                <div className="grid grid-cols-4 gap-2 text-center text-xs relative z-10">
-                  {ORDER_STEPS.map((step, index) => {
-                    const currentIndex = ORDER_STEPS.indexOf(order.status);
-                    const active = currentIndex >= index;
-                    const isPast = currentIndex > index;
-
-                    // Add some simulated timeline flavor
-                    const dateObj = new Date(order.createdAt);
-                    dateObj.setDate(dateObj.getDate() + index * 2);
-
-                    return (
-                      <div key={`${order._id}-${step}`} className="space-y-2 flex flex-col items-center">
-                        <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${active ? 'bg-gradient-to-r from-blue-500 to-cyan-400 text-white shadow-[0_0_10px_rgba(6,182,212,0.5)]'
-                          : 'bg-neutral-800 text-neutral-500 border border-neutral-700'
-                          }`}>
-                          {isPast ? '✓' : index + 1}
-                        </div>
-                        <div>
-                          <p className={`font-semibold capitalize ${active ? 'text-white' : 'text-neutral-500'}`}>{step}</p>
-                          <p className={`text-[10px] ${active ? 'text-neutral-300' : 'text-neutral-600'}`}>
-                            {active ? dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Pending'}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="relative -mt-9 mb-6 h-1 w-full rounded-full bg-neutral-800">
-                  <div
-                    className="absolute h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-700"
-                    style={{ width: `${(Math.max(ORDER_STEPS.indexOf(order.status), 0) / (ORDER_STEPS.length - 1)) * 100}%` }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <p className="mt-3 rounded-xl border border-red-500/50 bg-red-500/10 px-3 py-2 text-xs text-red-200">This order has been cancelled.</p>
-            )}
-
-            <div className="mt-3 space-y-2">
-              {(order.items || []).map((item, idx) => (
-                <div key={`${order._id}-${item.product}-${idx}`} className="rounded-xl border border-neutral-700 bg-black p-2 text-sm">
-                  <div className="flex items-center justify-between">
-                    <p>{item.name} • Size {item.size}</p>
-                    <p>Qty: {item.quantity}</p>
+      {orders.length === 0 ? (
+        <div className="rounded-3xl border border-white/10 bg-black/40 p-12 text-center backdrop-blur-xl">
+          <p className="text-lg text-white/60">No orders found.</p>
+          <Link to="/" className="mt-6 inline-block rounded-xl bg-white/10 px-6 py-3 font-bold text-white transition hover:bg-white/20 hover:text-cyan-400">
+            Start Shopping
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {orders.map((order) => (
+            <article key={order._id} className="rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur-xl shadow-xl transition hover:border-white/20">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between pb-6 border-b border-white/10">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <p className="text-xs font-bold uppercase tracking-widest text-cyan-400">Order ID:</p>
+                    <p className="font-mono text-sm text-white/80">{order._id}</p>
                   </div>
+                  <p className="mt-2 text-sm text-white/60">Placed on: {new Date(order.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</p>
 
-                  {order.status === 'delivered' && (
-                    <div className="mt-2 rounded-lg border border-neutral-700 bg-neutral-950 p-2">
-                      <p className="text-xs text-emerald-300">Delivered order: you can rate this item.</p>
-                      <div className="mt-2 grid gap-2 sm:grid-cols-[120px_1fr_120px]">
-                        <input
-                          className="rounded-lg border border-neutral-600 bg-black px-2 py-2 text-white"
-                          type="number"
-                          min="1"
-                          max="5"
-                          step="0.1"
-                          placeholder="e.g. 4.5"
-                          value={itemRatings[getItemKey(order._id, item, idx)] ?? ''}
-                          onChange={(e) => setItemRatings((prev) => ({
-                            ...prev,
-                            [getItemKey(order._id, item, idx)]: e.target.value,
-                          }))}
-                        />
-                        <input
-                          className="rounded-lg border border-neutral-600 bg-black px-2 py-2 text-white"
-                          type="text"
-                          maxLength={300}
-                          placeholder="Optional comment"
-                          value={itemComments[getItemKey(order._id, item, idx)] ?? ''}
-                          onChange={(e) => setItemComments((prev) => ({
-                            ...prev,
-                            [getItemKey(order._id, item, idx)]: e.target.value,
-                          }))}
-                        />
-                        <button
-                          type="button"
-                          className="rounded-lg border border-white bg-white px-3 py-2 font-semibold text-black"
-                          disabled={ratingLoadingKey === getItemKey(order._id, item, idx)}
-                          onClick={() => submitItemRating(order._id, item, idx)}
-                        >
-                          {ratingLoadingKey === getItemKey(order._id, item, idx) ? 'Saving...' : 'Rate'}
-                        </button>
-                      </div>
-                      {itemMessages[getItemKey(order._id, item, idx)] && (
-                        <p className="mt-2 text-xs text-neutral-300">{itemMessages[getItemKey(order._id, item, idx)]}</p>
-                      )}
+                  {order.shippingAddress?.location && (
+                    <div className="mt-4 max-w-sm rounded-2xl border border-white/5 bg-white/5 p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">Shipping Address</p>
+                      <p className="mt-1 text-sm text-white/90 leading-relaxed">{order.shippingAddress.location}</p>
+                      <p className="mt-1 text-xs font-mono text-cyan-400/80">PIN: {order.shippingAddress.pincode}</p>
                     </div>
                   )}
                 </div>
-              ))}
-            </div>
-          </article>
-        ))}
-      </div>
+
+                <div className="flex flex-col gap-3 min-w-[200px]">
+                  <div className="rounded-2xl border border-white/5 bg-white/5 p-4 text-sm">
+                    <div className="flex justify-between text-white/60 mb-1">
+                      <span>Subtotal</span>
+                      <span>₹{order.subtotalAmount || order.totalAmount}</span>
+                    </div>
+                    {order.discountAmount > 0 && (
+                      <div className="flex justify-between text-cyan-400 mb-1">
+                        <span>Discount {order.couponCode ? `(${order.couponCode})` : ''}</span>
+                        <span>-₹{order.discountAmount}</span>
+                      </div>
+                    )}
+                    <div className="my-2 h-px w-full bg-white/10" />
+                    <div className="flex justify-between text-base font-black text-white">
+                      <span>Total</span>
+                      <span>₹{order.totalAmount}</span>
+                    </div>
+                    <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-white/40 text-right">Payment: {order.paymentMethod}</p>
+                  </div>
+                  <div className="flex justify-end">
+                    <span className="inline-flex rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.2)]">
+                      {order.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {order.status !== 'cancelled' ? (
+                <div className="mt-3 rounded-xl border border-neutral-700 bg-black p-3">
+                  <div className="grid grid-cols-4 gap-2 text-center text-xs relative z-10">
+                    {ORDER_STEPS.map((step, index) => {
+                      const currentIndex = ORDER_STEPS.indexOf(order.status);
+                      const active = currentIndex >= index;
+                      const isPast = currentIndex > index;
+
+                      // Add some simulated timeline flavor
+                      const dateObj = new Date(order.createdAt);
+                      dateObj.setDate(dateObj.getDate() + index * 2);
+
+                      return (
+                        <div key={`${order._id}-${step}`} className="space-y-2 flex flex-col items-center">
+                          <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${active ? 'bg-gradient-to-r from-blue-500 to-cyan-400 text-white shadow-[0_0_10px_rgba(6,182,212,0.5)]'
+                            : 'bg-neutral-800 text-neutral-500 border border-neutral-700'
+                            }`}>
+                            {isPast ? '✓' : index + 1}
+                          </div>
+                          <div>
+                            <p className={`font-semibold capitalize ${active ? 'text-white' : 'text-neutral-500'}`}>{step}</p>
+                            <p className={`text-[10px] ${active ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                              {active ? dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Pending'}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="relative -mt-9 mb-6 h-1 w-full rounded-full bg-neutral-800">
+                    <div
+                      className="absolute h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-700"
+                      style={{ width: `${(Math.max(ORDER_STEPS.indexOf(order.status), 0) / (ORDER_STEPS.length - 1)) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-3 rounded-xl border border-red-500/50 bg-red-500/10 px-3 py-2 text-xs text-red-200">This order has been cancelled.</p>
+              )}
+
+              <div className="mt-6 space-y-3">
+                <p className="text-xs font-bold uppercase tracking-widest text-white/50 mb-4">Order Items</p>
+                {(order.items || []).map((item, idx) => (
+                  <div key={`${order._id}-${item.product}-${idx}`} className="rounded-2xl border border-white/5 bg-white/5 p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-bold text-white text-lg">{item.name}</p>
+                        <p className="text-xs font-bold uppercase tracking-widest text-cyan-400/80 mt-1">Size {item.size} • Qty: {item.quantity}</p>
+                      </div>
+                    </div>
+
+                    {order.status === 'delivered' && (
+                      <div className="mt-4 rounded-xl border border-white/10 bg-black/40 p-4 backdrop-blur">
+                        <p className="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3 flex items-center gap-2">
+                          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                          Delivered — Rate this item
+                        </p>
+                        <div className="grid gap-3 sm:grid-cols-[120px_1fr_auto]">
+                          <input
+                            className="rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm font-bold text-white outline-none focus:border-cyan-500/50 transition-colors"
+                            type="number"
+                            min="1"
+                            max="5"
+                            step="0.1"
+                            placeholder="★ 1-5"
+                            value={itemRatings[getItemKey(order._id, item, idx)] ?? ''}
+                            onChange={(e) => setItemRatings((prev) => ({
+                              ...prev,
+                              [getItemKey(order._id, item, idx)]: e.target.value,
+                            }))}
+                          />
+                          <input
+                            className="rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors"
+                            type="text"
+                            maxLength={300}
+                            placeholder="What did you think? (Optional)"
+                            value={itemComments[getItemKey(order._id, item, idx)] ?? ''}
+                            onChange={(e) => setItemComments((prev) => ({
+                              ...prev,
+                              [getItemKey(order._id, item, idx)]: e.target.value,
+                            }))}
+                          />
+                          <button
+                            type="button"
+                            className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40 disabled:opacity-50 disabled:hover:scale-100"
+                            disabled={ratingLoadingKey === getItemKey(order._id, item, idx)}
+                            onClick={() => submitItemRating(order._id, item, idx)}
+                          >
+                            {ratingLoadingKey === getItemKey(order._id, item, idx) ? 'Saving...' : 'Submit Review'}
+                          </button>
+                        </div>
+                        {itemMessages[getItemKey(order._id, item, idx)] && (
+                          <p className="mt-2 text-xs text-neutral-300">{itemMessages[getItemKey(order._id, item, idx)]}</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -2118,38 +2339,40 @@ function ProfilePage({ user, setUser }) {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-10">
-      <div className="overflow-hidden rounded-3xl border border-neutral-700 bg-neutral-950/80 shadow-2xl backdrop-blur-2xl">
+    <div className="mx-auto max-w-3xl px-4 pt-10">
+      <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-black/40 shadow-2xl backdrop-blur-2xl relative">
+        <div className="absolute -top-40 -left-40 h-80 w-80 rounded-full bg-blue-600/10 blur-[100px]" />
+
         {/* Header styling for premium look */}
-        <div className="bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 px-8 py-6">
+        <div className="bg-gradient-to-r from-blue-900/20 to-transparent px-8 py-8 border-b border-white/10">
           <h2 className="text-3xl font-black tracking-wide text-white">Your Profile</h2>
-          <p className="mt-1 text-sm text-neutral-400">Manage your shipping info and details</p>
+          <p className="mt-2 text-sm text-cyan-400/80 font-semibold uppercase tracking-widest">Manage your shipping info and details</p>
         </div>
 
         <form onSubmit={handleUpdate} className="space-y-6 p-8">
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Email Address</label>
+            <label className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-white/50">Email Address</label>
             <input
               type="email"
               value={user?.email || ''}
               disabled
-              className="w-full cursor-not-allowed rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-3 text-neutral-500"
+              className="w-full cursor-not-allowed rounded-xl border border-white/5 bg-white/5 px-4 py-3.5 text-white/40"
             />
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Age</label>
+              <label className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-white/50">Age</label>
               <input
                 type="number"
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
                 placeholder="e.g. 24"
-                className="w-full rounded-xl border border-neutral-700 bg-black px-4 py-3 text-white focus:border-white focus:outline-none focus:ring-1 focus:ring-white transition-all"
+                className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3.5 text-white outline-none focus:border-cyan-500/50 transition-colors"
               />
             </div>
             <div>
-              <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-neutral-400">PIN Code (India)</label>
+              <label className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-white/50">PIN Code (India)</label>
               <input
                 type="text"
                 value={pincode}
@@ -2157,26 +2380,26 @@ function ProfilePage({ user, setUser }) {
                 inputMode="numeric"
                 onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="e.g. 400001"
-                className="w-full rounded-xl border border-neutral-700 bg-black px-4 py-3 text-white focus:border-white focus:outline-none focus:ring-1 focus:ring-white transition-all"
+                className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3.5 text-white outline-none focus:border-cyan-500/50 transition-colors"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Full Shipping Address (India)</label>
+            <label className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-white/50">Full Shipping Address (India)</label>
             <textarea
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="e.g. Flat 4B, Andheri West, Mumbai, Maharashtra"
               rows={3}
-              className="w-full resize-none rounded-xl border border-neutral-700 bg-black px-4 py-3 text-white focus:border-white focus:outline-none focus:ring-1 focus:ring-white transition-all"
+              className="w-full resize-none rounded-xl border border-white/10 bg-black/50 px-4 py-3.5 text-white outline-none focus:border-cyan-500/50 transition-colors"
             />
           </div>
 
-          <div className="pt-2">
+          <div className="pt-4">
             <button
               type="submit"
-              className="w-full rounded-xl bg-gradient-to-r from-neutral-200 to-white px-4 py-3.5 font-bold tracking-wide text-black shadow-lg shadow-white/10 transition-all hover:scale-[1.02] hover:shadow-white/20 active:scale-[0.98]"
+              className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-4 font-bold tracking-wide text-white shadow-xl shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40 active:scale-[0.98]"
             >
               Save Profile Changes
             </button>
@@ -2257,62 +2480,71 @@ function AddressesPage({ user, setUser }) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pt-10">
-      <h2 className="mb-6 text-3xl font-black">Saved Addresses</h2>
+    <div className="mx-auto max-w-5xl px-4 pt-10">
+      <div className="mb-8 rounded-[2rem] border border-white/10 bg-gradient-to-br from-blue-950/40 to-black p-8 backdrop-blur-2xl shadow-2xl relative overflow-hidden">
+        <div className="absolute -top-40 -left-40 h-80 w-80 rounded-full bg-cyan-600/10 blur-[100px]" />
+        <h2 className="text-4xl font-black text-white relative z-10">Saved Addresses</h2>
+        <p className="mt-2 text-white/50 relative z-10">Manage where you want your orders delivered.</p>
+      </div>
 
-      <div className="grid gap-6 md:grid-cols-[1fr_350px]">
+      <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
         <div className="space-y-4">
-          {addresses.length === 0 && <p className="text-neutral-400">You don't have any saved addresses yet.</p>}
+          {addresses.length === 0 && (
+            <div className="rounded-3xl border border-white/10 bg-black/40 p-12 text-center backdrop-blur-xl">
+              <p className="text-lg text-white/60">You don't have any saved addresses yet.</p>
+            </div>
+          )}
 
           {addresses.map((addr, idx) => (
-            <article key={addr._id || idx} className="rounded-2xl border border-neutral-700 bg-neutral-950 p-5 shadow-sm">
-              <div className="flex items-center gap-3 mb-2">
-                <h3 className="font-bold text-white uppercase tracking-wider">{addr.city} Address</h3>
-                {addr.isDefault && <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-400">Default</span>}
+            <article key={addr._id || idx} className="group relative overflow-hidden rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur-xl shadow-xl transition hover:border-white/20 hover:bg-white/5">
+              <div className="flex items-center gap-4 mb-4 pb-4 border-b border-white/10">
+                <h3 className="font-bold text-white uppercase tracking-widest">{addr.city} Address</h3>
+                {addr.isDefault && <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-400">Default</span>}
               </div>
-              <p className="text-sm text-neutral-300">{addr.flat}, {addr.street}</p>
-              <p className="text-sm text-neutral-300">{addr.city}, {addr.state} - {addr.pincode}</p>
-              <div className="mt-4 flex gap-3">
+              <p className="text-sm text-white/80 leading-relaxed">{addr.flat}, {addr.street}</p>
+              <p className="mt-1 text-sm text-white/80">{addr.city}, {addr.state} - <span className="text-cyan-400 font-mono">{addr.pincode}</span></p>
+
+              <div className="mt-6 flex flex-wrap gap-3">
                 {!addr.isDefault && (
-                  <button type="button" className="text-xs font-semibold text-white/70 hover:text-white" onClick={() => setDefault(idx)}>Set as Default</button>
+                  <button type="button" className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white transition hover:bg-white/10 hover:text-cyan-400" onClick={() => setDefault(idx)}>Set as Default</button>
                 )}
-                <button type="button" className="text-xs font-semibold text-red-400 hover:text-red-300" onClick={() => removeAddress(idx)}>Remove</button>
+                <button type="button" className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-red-400 transition hover:bg-red-500/20" onClick={() => removeAddress(idx)}>Remove</button>
               </div>
             </article>
           ))}
         </div>
 
-        <div>
-          <div className="rounded-3xl border border-neutral-700 bg-black p-6">
-            <h3 className="mb-4 text-xl font-bold">Add New Address</h3>
-            <form onSubmit={handleSave} className="space-y-4">
+        <aside className="h-fit">
+          <div className="rounded-[2rem] border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-2xl">
+            <h3 className="mb-6 text-xl font-bold text-white">Add New Address</h3>
+            <form onSubmit={handleSave} className="space-y-5">
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Flat / House No.</label>
-                <input required type="text" value={form.flat} onChange={(e) => setForm(p => ({ ...p, flat: e.target.value }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Flat / House No.</label>
+                <input required type="text" value={form.flat} onChange={(e) => setForm(p => ({ ...p, flat: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Street Name</label>
-                <input required type="text" value={form.street} onChange={(e) => setForm(p => ({ ...p, street: e.target.value }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Street Name</label>
+                <input required type="text" value={form.street} onChange={(e) => setForm(p => ({ ...p, street: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">City</label>
-                  <input required type="text" value={form.city} onChange={(e) => setForm(p => ({ ...p, city: e.target.value }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">City</label>
+                  <input required type="text" value={form.city} onChange={(e) => setForm(p => ({ ...p, city: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">State</label>
-                  <input required type="text" value={form.state} onChange={(e) => setForm(p => ({ ...p, state: e.target.value }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">State</label>
+                  <input required type="text" value={form.state} onChange={(e) => setForm(p => ({ ...p, state: e.target.value }))} className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">PIN Code (India)</label>
-                <input required type="text" maxLength={6} inputMode="numeric" value={form.pincode} onChange={(e) => setForm(p => ({ ...p, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">PIN Code (India)</label>
+                <input required type="text" maxLength={6} inputMode="numeric" value={form.pincode} onChange={(e) => setForm(p => ({ ...p, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50 transition-colors" />
               </div>
-              <button type="submit" className="w-full rounded-xl bg-white px-4 py-2 font-bold text-black mt-2">Save Address</button>
-              {status && <p className="mt-2 text-xs text-red-300">{status}</p>}
+              <button type="submit" className="mt-4 w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-4 font-bold text-white shadow-xl shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40">Save Address</button>
+              {status && <p className="mt-2 text-xs text-red-300 text-center">{status}</p>}
             </form>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );
