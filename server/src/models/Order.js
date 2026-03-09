@@ -22,6 +22,10 @@ const orderSchema = new mongoose.Schema(
     couponCode: { type: String, default: '' },
     discountAmount: { type: Number, default: 0, min: 0 },
     subtotalAmount: { type: Number, default: 0, min: 0 },
+    shippingAddress: {
+      location: { type: String, required: true },
+      pincode: { type: String, required: true },
+    },
     status: {
       type: String,
       enum: ['placed', 'processing', 'shipped', 'delivered', 'cancelled'],

@@ -1,4 +1,8 @@
 from flask import Flask, render_template,request,jsonify,redirect,url_for,session
+from flask_cors import CORS
+import razorpay
+import hmac
+import hashlib
 import os
 import random
 import json
@@ -31,9 +35,25 @@ app.secret_key = 'your_secret_key'
 
 load_dotenv()
 
+# ── CORS: allow React dev server on port 5173 ──
+CORS(app, origins=[
+    os.getenv('CLIENT_URL', 'http://localhost:5173'),
+    'http://localhost:5174',
+    'http://localhost:5175',
+], supports_credentials=True)
+
 RAPIDAPI_HOST = os.getenv('RAPIDAPI_HOST', 'try-on-diffusion.p.rapidapi.com')
 RAPIDAPI_URL = os.getenv('RAPIDAPI_URL', f"https://{RAPIDAPI_HOST}/try-on-file")
 RAPIDAPI_KEY = os.getenv('RAPIDAPI_KEY', '').strip()
+
+# ── Razorpay ──
+RAZORPAY_KEY_ID = os.getenv('RAZORPAY_KEY_ID', '').strip()
+RAZORPAY_KEY_SECRET = os.getenv('RAZORPAY_KEY_SECRET', '').strip()
+
+def _razorpay_client():
+    if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET:
+        return None
+    return razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
 
 def rapidapi_headers():
@@ -1493,5 +1513,74 @@ def predict_size():
             os.remove(filepath)
 
 
+# ── Razorpay payment endpoints ──────────────────────────────────────────────
+
+@app.route('/payment/create-order', methods=['POST'])
+def payment_create_order():
+    """
+    Body: { amount: <rupees as float>, currency: 'INR', receipt: '<string>' }
+    Returns: { order_id, amount, currency, key_id }
+    """
+    client = _razorpay_client()
+    if client is None:
+        return jsonify({'error': 'Razorpay keys are not configured on the server'}), 500
+
+    payload = request.get_json(silent=True) or {}
+    amount_rupees = float(payload.get('amount', 0) or 0)
+    if amount_rupees <= 0:
+        return jsonify({'error': 'amount must be a positive number (in rupees)'}), 400
+
+    amount_paise = int(round(amount_rupees * 100))
+    currency = str(payload.get('currency', 'INR')).upper()
+    receipt = str(payload.get('receipt', f'rcpt_{uuid.uuid4().hex[:12]}'))
+
+    try:
+        order = client.order.create({
+            'amount': amount_paise,
+            'currency': currency,
+            'receipt': receipt,
+            'payment_capture': 1,
+        })
+        return jsonify({
+            'order_id': order['id'],
+            'amount': order['amount'],
+            'currency': order['currency'],
+            'key_id': RAZORPAY_KEY_ID,
+        })
+    except Exception as exc:
+        return jsonify({'error': f'Razorpay order creation failed: {str(exc)}'}), 502
+
+
+@app.route('/payment/verify', methods=['POST'])
+def payment_verify():
+    """
+    Body: {
+        razorpay_order_id, razorpay_payment_id, razorpay_signature
+    }
+    Returns: { success: true } or 400 on invalid signature.
+    """
+    if not RAZORPAY_KEY_SECRET:
+        return jsonify({'error': 'Razorpay not configured'}), 500
+
+    payload = request.get_json(silent=True) or {}
+    order_id = str(payload.get('razorpay_order_id', '')).strip()
+    payment_id = str(payload.get('razorpay_payment_id', '')).strip()
+    signature = str(payload.get('razorpay_signature', '')).strip()
+
+    if not order_id or not payment_id or not signature:
+        return jsonify({'error': 'razorpay_order_id, razorpay_payment_id, and razorpay_signature are all required'}), 400
+
+    expected = hmac.new(
+        RAZORPAY_KEY_SECRET.encode('utf-8'),
+        f'{order_id}|{payment_id}'.encode('utf-8'),
+        hashlib.sha256,
+    ).hexdigest()
+
+    if not hmac.compare_digest(expected, signature):
+        return jsonify({'error': 'Payment signature verification failed'}), 400
+
+    return jsonify({'success': True, 'payment_id': payment_id})
+
+
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=True, port=5000)

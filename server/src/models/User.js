@@ -22,6 +22,28 @@ const userSchema = new mongoose.Schema(
       default: 'user',
       index: true,
     },
+    age: {
+      type: Number,
+      min: 0,
+    },
+    addresses: [
+      {
+        flat: { type: String, trim: true, required: true },
+        street: { type: String, trim: true, required: true },
+        city: { type: String, trim: true, required: true },
+        state: { type: String, trim: true, required: true },
+        pincode: {
+          type: String,
+          trim: true,
+          required: true,
+          validate: {
+            validator: (v) => !v || /^[1-9][0-9]{5}$/.test(v),
+            message: 'PIN code must be a valid 6-digit Indian PIN code',
+          },
+        },
+        isDefault: { type: Boolean, default: false },
+      },
+    ],
   },
   { timestamps: true }
 );

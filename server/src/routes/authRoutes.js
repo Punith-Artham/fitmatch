@@ -54,4 +54,15 @@ router.post(
 
 router.get('/me', protect, me);
 
+router.put(
+  '/profile',
+  protect,
+  [
+    body('age').optional().isInt({ min: 0 }).withMessage('Age must be a positive number'),
+    body('addresses').optional().isArray().withMessage('Addresses must be an array'),
+    validateRequest,
+  ],
+  require('../controllers/authController').updateProfile
+);
+
 module.exports = router;

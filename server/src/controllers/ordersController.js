@@ -10,7 +10,18 @@ const {
 
 const checkout = async (req, res, next) => {
   try {
-    const { paymentMethod, transactionRef = '', couponCode = '' } = req.body;
+    const { paymentMethod, transactionRef = '', couponCode = '', shippingAddress } = req.body;
+
+    if (!shippingAddress || !shippingAddress.flat || !shippingAddress.street || !shippingAddress.city || !shippingAddress.state || !shippingAddress.pincode) {
+      return res.status(400).json({ message: 'Incomplete shipping address provided' });
+    }
+
+    const INDIAN_PINCODE = /^[1-9][0-9]{5}$/;
+    if (!INDIAN_PINCODE.test(String(shippingAddress.pincode).trim())) {
+      return res.status(400).json({ message: 'PIN code must be a valid 6-digit Indian PIN code (e.g. 400001)' });
+    }
+
+    const composedLocation = `${shippingAddress.flat}, ${shippingAddress.street}, ${shippingAddress.city}, ${shippingAddress.state}`;
 
     if (!['UPI', 'Card', 'COD'].includes(paymentMethod)) {
       return res.status(400).json({ message: 'Invalid payment method' });
@@ -83,6 +94,10 @@ const checkout = async (req, res, next) => {
       couponCode: normalizedCouponCode,
       paymentMethod,
       transactionRef,
+      shippingAddress: {
+        location: composedLocation,
+        pincode: shippingAddress.pincode,
+      },
     });
 
     if (coupon) {

@@ -71,7 +71,7 @@ const login = async (req, res, next) => {
     const token = signToken({ userId: user._id, role: user.role });
     return res.json({
       token,
-      user: { id: user._id, email: user.email, role: user.role },
+      user: { id: user._id, email: user.email, role: user.role, age: user.age, addresses: user.addresses },
     });
   } catch (error) {
     next(error);
@@ -107,10 +107,34 @@ const me = async (req, res) => {
   res.json({ user: req.user });
 };
 
+const updateProfile = async (req, res, next) => {
+  try {
+    const { age, addresses } = req.body;
+    const updateData = {};
+    if (age !== undefined) updateData.age = age;
+    if (addresses !== undefined) updateData.addresses = addresses;
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      updateData,
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.json({ user: updatedUser });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   registerAdmin,
   login,
   loginAdmin,
   me,
+  updateProfile,
 };

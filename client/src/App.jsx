@@ -12,6 +12,8 @@ import {
 } from 'react-router-dom';
 import http from './api/http';
 import './App.css';
+import SplashPage from './SplashPage';
+import LandingPage from './LandingPage';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 const API_ORIGIN = new URL(API_BASE, window.location.origin).origin;
@@ -95,6 +97,15 @@ function StoreApp() {
   const [featured, setFeatured] = useState([]);
   const [message, setMessage] = useState('');
 
+  /* ── Splash redirect: only on first visit of the session ── */
+  useEffect(() => {
+    const seen = sessionStorage.getItem('fitmatch_splash_seen');
+    if (!seen && location.pathname === '/') {
+      sessionStorage.setItem('fitmatch_splash_seen', '1');
+      navigate('/splash', { replace: true });
+    }
+  }, []);
+
   const cartCount = useMemo(
     () => cart.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
     [cart.items]
@@ -142,7 +153,7 @@ function StoreApp() {
   };
 
   useEffect(() => {
-    loadFeatured().catch(() => {});
+    loadFeatured().catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -244,22 +255,25 @@ function StoreApp() {
     }
   };
 
-  const checkout = async (paymentMethod, transactionRef, couponCode = '') => {
-    const { data } = await http.post('/orders/checkout', { paymentMethod, transactionRef, couponCode });
+  const checkout = async (paymentMethod, transactionRef, couponCode = '', shippingAddress) => {
+    const { data } = await http.post('/orders/checkout', { paymentMethod, transactionRef, couponCode, shippingAddress });
     setMessage(data.message || 'Order placed successfully');
     await loadCart();
     await loadOrders();
     return data.order;
   };
 
-  const hideNavbar = ['/login', '/register', '/admin/login', '/admin/register'].includes(location.pathname);
+  const hideNavbar = ['/login', '/register', '/admin/login', '/admin/register', '/splash', '/landing'].includes(location.pathname);
 
   return (
     <div className="min-h-screen bg-black text-white">
       {!hideNavbar && (
-        <header className="sticky top-0 z-50 border-b border-neutral-700 bg-black/95 backdrop-blur-xl">
+        <header className="sticky top-0 z-50 border-b border-white/10 bg-black/70 backdrop-blur-2xl shadow-[0_1px_0_rgba(255,255,255,0.06)]">
           <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-            <Link to="/" className="text-xl font-bold tracking-wide text-white">Clothify AI</Link>
+            <Link to="/landing" className="text-xl font-black tracking-tight text-white group">
+              <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent group-hover:from-cyan-400 group-hover:to-blue-400 transition-all duration-500">Fitmatch</span>
+              <span className="ml-1 text-white/90">AI</span>
+            </Link>
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <Link className="nav-link" to="/">Home</Link>
               <Link className="nav-link" to="/men">Men</Link>
@@ -267,16 +281,14 @@ function StoreApp() {
               <Link className="nav-link" to="/favorites">wishlist ({favorites.length})</Link>
               <Link className="nav-link" to="/cart">Cart ({cartCount})</Link>
               {token && <Link className="nav-link" to="/orders">Orders</Link>}
+              {token && <Link className="nav-link" to="/addresses">Addresses</Link>}
               {!token ? (
-                <>
-                  <Link className="nav-link" to="/login">Login</Link>
-                  <Link className="nav-link" to="/register">Register</Link>
-                  <Link className="nav-link" to="/admin/login">Admin Login</Link>
-                </>
+                <Link className="nav-link font-semibold text-white/90" to="/login">Login</Link>
               ) : (
                 <>
-                  {user?.role === 'admin' && <Link className="nav-link" to="/admin">Admin Panel</Link>}
-                  <button type="button" className="nav-link" onClick={logout}>Logout</button>
+                  <Link className="nav-link" to="/profile">Profile</Link>
+                  {user?.role === 'admin' && <Link className="nav-link text-emerald-300" to="/admin">Dashboard</Link>}
+                  <button type="button" className="nav-link text-red-400" onClick={logout}>Logout</button>
                 </>
               )}
             </div>
@@ -285,13 +297,25 @@ function StoreApp() {
       )}
 
       {message && (
-        <div className="fixed right-4 top-20 z-[60] w-[min(92vw,420px)] rounded-xl border border-neutral-500 bg-neutral-950 px-4 py-3 text-sm text-white shadow-2xl">
+        <div className="flex items-center gap-3">
+          <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
           {message}
         </div>
       )}
 
       <main className="pb-12">
         <Routes>
+          <Route path="/splash" element={<SplashPage />} />
+          <Route
+            path="/landing"
+            element={
+              <LandingPage
+                cartCount={cartCount}
+                token={token}
+                logout={logout}
+              />
+            }
+          />
           <Route
             path="/"
             element={(
@@ -371,7 +395,7 @@ function StoreApp() {
             path="/checkout"
             element={(
               <ProtectedRoute token={token}>
-                <CheckoutPage cart={cart} onCheckout={checkout} />
+                <CheckoutPage cart={cart} user={user} onCheckout={checkout} />
               </ProtectedRoute>
             )}
           />
@@ -394,13 +418,32 @@ function StoreApp() {
             )}
           />
 
+          <Route
+            path="/profile"
+            element={(
+              <ProtectedRoute token={token}>
+                <ProfilePage user={user} setUser={setUser} />
+              </ProtectedRoute>
+            )}
+          />
+
+          <Route
+            path="/addresses"
+            element={(
+              <ProtectedRoute token={token}>
+                <AddressesPage user={user} setUser={setUser} />
+              </ProtectedRoute>
+            )}
+          />
+
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 
       {!hideNavbar && (
-        <footer className="border-t border-neutral-700 bg-black py-6 text-center text-sm text-neutral-300">
-          Clothify AI • Virtual Try-On Store • Powered by MERN + Flask AI
+        <footer className="border-t border-white/6 bg-[#030308] py-8 text-center text-sm text-white/30">
+          <p>© 2026 Fitmatch AI. All rights reserved.</p>
+          <p className="mt-1 text-xs text-white/20">Powered by MERN + Flask AI + Three.js</p>
         </footer>
       )}
     </div>
@@ -421,50 +464,69 @@ function HomePage({ featured, token, addToCart, toggleFavorite, isFavorite }) {
   const slide = HOME_SLIDES[activeSlide];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-8">
-      <section className="grid gap-6 rounded-3xl border border-neutral-700 bg-neutral-950 p-6 shadow-sm md:grid-cols-2">
-        <div className="space-y-4">
-          <p className="text-xs uppercase tracking-[0.3em] text-neutral-300">Premium Virtual Fitting</p>
-          <h1 className="text-4xl font-black leading-tight md:text-5xl">
+    <div className="mx-auto max-w-7xl px-6 pt-12">
+      <section className="group relative grid gap-6 rounded-[2rem] border border-white/10 bg-gradient-to-br from-blue-950/40 to-black p-8 shadow-2xl overflow-hidden md:grid-cols-2 lg:p-12">
+        <div className="absolute -top-40 -left-40 h-80 w-80 rounded-full bg-blue-600/20 blur-[100px]" />
+
+        <div className="relative z-10 flex flex-col justify-center space-y-6">
+          <p className="text-xs font-semibold uppercase tracking-widest text-cyan-400">Premium Virtual Fitting</p>
+          <h1 className="text-5xl font-black leading-tight tracking-tight md:text-6xl text-white">
             Try Clothes with AI,
-            <span className="block text-neutral-200">Look Premium Instantly.</span>
+            <span className="block mt-2 bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-400 bg-clip-text text-transparent">Look Premium.</span>
           </h1>
-          <p className="text-neutral-300">Upload your photo, preview outfits, get body measurements, and receive accurate size recommendations.</p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/men" className="rounded-xl bg-white px-5 py-2 font-semibold text-black hover:bg-neutral-200">Shop Men</Link>
-            <Link to="/women" className="rounded-xl border border-neutral-400 bg-transparent px-5 py-2 font-semibold hover:bg-neutral-900">Shop Women</Link>
+          <p className="max-w-md text-base leading-relaxed text-white/50">Upload your photo, preview outfits, get body measurements, and receive accurate size recommendations.</p>
+          <div className="flex flex-wrap gap-4 pt-4">
+            <Link to="/men" className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-blue-600 to-cyan-600 px-8 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-all hover:scale-105">
+              <span>Shop Men</span>
+            </Link>
+            <Link to="/women" className="inline-flex rounded-full border border-white/15 bg-white/5 px-8 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/10 hover:border-white/30">
+              Shop Women
+            </Link>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-neutral-700 bg-neutral-900 p-3 shadow-sm">
-          <img src={toAssetUrl(slide.image)} alt={slide.title} className="h-[320px] w-full rounded-xl object-cover" />
-          <p className="mt-3 text-xs uppercase tracking-[0.2em] text-neutral-300">Featured</p>
-          <h3 className="text-xl font-bold">{slide.title}</h3>
-          <p className="text-sm text-neutral-300">{slide.subtitle}</p>
+        <div className="relative z-10 overflow-hidden rounded-3xl border border-white/10 bg-black/40 p-2 shadow-2xl backdrop-blur-sm">
+          <img src={toAssetUrl(slide.image)} alt={slide.title} className="h-[400px] w-full rounded-[1.25rem] object-cover transition-transform duration-700 hover:scale-105" />
+          <div className="absolute bottom-6 left-6 right-6 rounded-2xl border border-white/10 bg-black/60 p-4 backdrop-blur-md">
+            <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-blue-300">Featured Style</p>
+            <h3 className="text-lg font-bold text-white">{slide.title}</h3>
+            <p className="mt-1 text-xs text-white/60">{slide.subtitle}</p>
+          </div>
         </div>
       </section>
 
-      <section className="mt-8">
-        <h2 className="mb-4 text-2xl font-bold">Featured Products</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mt-20">
+        <div className="mb-10 flex items-end justify-between">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-cyan-400">Discover</p>
+            <h2 className="text-3xl font-black text-white">Featured Products</h2>
+          </div>
+          <Link to="/men" className="text-sm font-semibold text-white/50 hover:text-cyan-400 transition-colors">View All →</Link>
+        </div>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {featured.slice(0, 8).map((product) => (
-            <article key={product._id} className="group rounded-2xl border border-neutral-700 bg-neutral-950 p-3 transition hover:-translate-y-1 hover:shadow-xl">
-              <div className="overflow-hidden rounded-xl">
-                <img src={toAssetUrl(product.image)} alt={product.name} className="h-64 w-full object-cover transition duration-300 group-hover:scale-105" />
+            <article key={product._id} className="group relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm transition-all duration-500 hover:-translate-y-2 hover:border-white/20 hover:bg-white/10 hover:shadow-2xl hover:shadow-blue-500/20">
+              <Link to={`/product/${product._id}`} className="block relative overflow-hidden rounded-2xl bg-black">
+                <img src={toAssetUrl(product.image)} alt={product.name} className="h-72 w-full object-cover opacity-90 transition-all duration-700 group-hover:scale-110 group-hover:opacity-100" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              </Link>
+              <div className="mt-5 px-1">
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-cyan-400/80">{product.brand}</p>
+                <Link to={`/product/${product._id}`}>
+                  <h3 className="line-clamp-1 text-base font-bold text-white transition-colors group-hover:text-cyan-300">{product.name}</h3>
+                </Link>
+                <div className="mt-2 flex items-center justify-between">
+                  <p className="text-xl font-black text-white">₹{product.price}</p>
+                  <p className="flex items-center gap-1 text-xs font-medium text-yellow-400">
+                    ★ {Number(product.rating || 0).toFixed(1)}
+                  </p>
+                </div>
               </div>
-              <p className="mt-3 text-xs text-neutral-300">{product.brand}</p>
-              <h3 className="line-clamp-1 font-semibold">{product.name}</h3>
-              <p className="text-neutral-200">{starsFromRating(product.rating)} <span className="text-xs text-neutral-400">({product.rating})</span></p>
-              <p className="text-xl font-bold text-white">₹{product.price}</p>
-              <p className="text-xs text-neutral-300">Available: {Number(product.quantity || 0)}</p>
 
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                <button type="button" className="rounded-xl border border-neutral-500 bg-neutral-900 px-2 py-2 text-xs text-white" onClick={() => toggleFavorite(product._id)}>
-                  {isFavorite(product._id) ? '★ Saved' : '☆ Save'}
-                </button>
+              <div className="mt-5 grid grid-cols-2 gap-3 opacity-0 translate-y-4 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0">
                 <button
                   type="button"
-                  className="rounded-xl bg-white px-2 py-2 text-xs font-semibold text-black"
+                  className="flex items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-500/25 transition hover:scale-[1.02]"
                   onClick={() => {
                     if (!token) {
                       navigate('/login', { state: { protectedMessage: 'Please login to access this feature.' } });
@@ -473,10 +535,10 @@ function HomePage({ featured, token, addToCart, toggleFavorite, isFavorite }) {
                     navigate(`/product/${product._id}`);
                   }}
                 >
-                  Try-On
+                  AI Try-On
                 </button>
-                <button type="button" className="rounded-xl border border-neutral-500 bg-black px-2 py-2 text-xs text-white" onClick={() => addToCart(product._id, 'M')}>
-                  Add
+                <button type="button" className="flex items-center justify-center rounded-xl border border-white/20 bg-white/5 py-2.5 text-xs font-bold text-white transition hover:bg-white/15" onClick={() => addToCart(product._id, 'M')}>
+                  Add to Cart
                 </button>
               </div>
             </article>
@@ -541,45 +603,57 @@ function AuthPage({ mode, onSuccess, adminMode = false }) {
   };
 
   return (
-    <div className="mx-auto grid min-h-[85vh] max-w-5xl place-items-center px-4">
-      <div className="w-full max-w-md rounded-3xl border border-neutral-700 bg-neutral-950 p-6 backdrop-blur-xl">
-        <h2 className="text-center text-2xl font-bold">
-          {adminMode ? (mode === 'login' ? 'Admin Login' : 'Admin Register') : (mode === 'login' ? 'Welcome Back' : 'Create Account')}
+    <div className="mx-auto grid min-h-[85vh] max-w-5xl place-items-center px-4 relative">
+      {/* Background glow */}
+      <div className="absolute top-1/2 left-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600/10 blur-[120px] pointer-events-none" />
+
+      <div className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-black/60 p-8 shadow-2xl backdrop-blur-2xl">
+        {/* Card accent line */}
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-cyan-500" />
+
+        <h2 className="text-center text-3xl font-black text-white">
+          {adminMode ? (mode === 'login' ? 'Admin Gateway' : 'Setup Admin') : (mode === 'login' ? 'Welcome Back' : 'Join Fitmatch AI')}
         </h2>
-        <p className="mt-1 text-center text-sm text-neutral-300">
+        <p className="mt-2 text-center text-sm font-medium text-white/50">
           {adminMode
-            ? (mode === 'login' ? 'Sign in to manage products and pricing' : 'Create an admin account')
-            : (mode === 'login' ? 'Login to continue' : 'Register to unlock virtual try-on features')}
+            ? (mode === 'login' ? 'Secure access for store management' : 'Initialise a new administrator')
+            : (mode === 'login' ? 'Enter your details to continue' : 'Unlock the full virtual try-on experience')}
         </p>
 
-        {error && <p className="mt-4 rounded-xl border border-neutral-600 bg-neutral-900 px-3 py-2 text-sm text-white">{error}</p>}
+        {error && (
+          <div className="mt-6 flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-200">
+            <span className="text-base">⚠️</span> {error}
+          </div>
+        )}
 
-        <form className="mt-4 space-y-3" onSubmit={onSubmit}>
-          <input className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="email" placeholder="you@example.com" value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
-          <input className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="password" placeholder="Password" value={form.password} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} />
-          {mode === 'register' && (
-            <input className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="password" placeholder="Confirm password" value={form.confirmPassword} onChange={(e) => setForm((p) => ({ ...p, confirmPassword: e.target.value }))} />
-          )}
-          <button className="w-full rounded-xl border border-white bg-white py-2 font-semibold text-black" type="submit" disabled={loading}>
-            {loading ? 'Please wait...' : mode === 'login' ? 'Login' : 'Register'}
+        <form className="mt-8 space-y-4" onSubmit={onSubmit}>
+          <div className="space-y-4">
+            <input className="w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm text-white placeholder-white/30 outline-none transition-all placeholder:font-medium focus:border-cyan-500/50 focus:bg-white/10" type="email" placeholder="Email Address" value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
+            <input className="w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm text-white placeholder-white/30 outline-none transition-all placeholder:font-medium focus:border-cyan-500/50 focus:bg-white/10" type="password" placeholder="Password" value={form.password} onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))} />
+            {mode === 'register' && (
+              <input className="w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm text-white placeholder-white/30 outline-none transition-all placeholder:font-medium focus:border-cyan-500/50 focus:bg-white/10" type="password" placeholder="Confirm Password" value={form.confirmPassword} onChange={(e) => setForm((p) => ({ ...p, confirmPassword: e.target.value }))} />
+            )}
+          </div>
+          <button className="mt-6 w-full rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-600 py-4 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40 disabled:opacity-50 disabled:hover:scale-100" type="submit" disabled={loading}>
+            {loading ? 'Processing...' : mode === 'login' ? 'Sign In' : 'Create Account'}
           </button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-neutral-300">
-          {mode === 'login' ? 'No account?' : 'Already have an account?'}{' '}
-          <Link
-            className="font-semibold text-white underline"
-            to={adminMode ? (mode === 'login' ? '/admin/register' : '/admin/login') : (mode === 'login' ? '/register' : '/login')}
-          >
-            {mode === 'login' ? 'Register' : 'Login'}
-          </Link>
-        </p>
+        <div className="mt-8 flex flex-col items-center gap-4 border-t border-white/10 pt-6">
+          <p className="text-sm font-medium text-white/50">
+            {mode === 'login' ? 'New here?' : 'Already have an account?'}{' '}
+            <Link
+              className="text-cyan-400 hover:text-cyan-300 hover:underline transition-colors"
+              to={adminMode ? (mode === 'login' ? '/admin/register' : '/admin/login') : (mode === 'login' ? '/register' : '/login')}
+            >
+              {mode === 'login' ? 'Create an account' : 'Sign in instead'}
+            </Link>
+          </p>
 
-        <p className="mt-2 text-center text-xs text-neutral-400">
-          <Link className="underline" to={adminMode ? '/login' : '/admin/login'}>
-            {adminMode ? 'User Login' : 'Admin Login'}
+          <Link className="text-[10px] font-bold uppercase tracking-widest text-white/20 hover:text-white/50 transition-colors" to={adminMode ? '/login' : '/admin/login'}>
+            {adminMode ? 'Return to User Login' : 'Admin Access'}
           </Link>
-        </p>
+        </div>
       </div>
     </div>
   );
@@ -1075,15 +1149,17 @@ function CollectionPage({ gender, filters, token, addToCart, toggleFavorite, isF
           </div>
         </aside>
 
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 items-start content-start">
           {visibleProducts.map((product) => (
-            <article key={product._id} className="group rounded-2xl border border-neutral-700 bg-neutral-950 p-3 backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-xl">
-              <div className="overflow-hidden rounded-xl">
+            <article key={product._id} className="group rounded-2xl border border-neutral-700 bg-neutral-950 p-3 backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-xl flex flex-col">
+              <Link to={`/product/${product._id}`} className="block overflow-hidden rounded-xl mb-3">
                 <img src={toAssetUrl(product.image)} alt={product.name} className="h-72 w-full object-cover transition duration-300 group-hover:scale-105" />
-              </div>
-              <p className="mt-3 text-xs text-neutral-300">{product.brand}</p>
-              <h3 className="line-clamp-1 text-lg font-semibold">{product.name}</h3>
-              <p className="text-sm text-neutral-200">{starsFromRating(product.rating)} <span className="text-neutral-300">({product.rating})</span></p>
+              </Link>
+              <p className="mt-auto text-xs text-neutral-300">{product.brand}</p>
+              <Link to={`/product/${product._id}`}>
+                <h3 className="line-clamp-1 text-lg font-semibold hover:text-neutral-300">{product.name}</h3>
+              </Link>
+              <p className="text-sm text-neutral-200">{starsFromRating(product.rating)} <span className="text-neutral-300">({Number(product.rating || 0).toFixed(1)})</span></p>
               <p className="text-2xl font-bold text-white">₹{product.price}</p>
               <p className="text-xs text-neutral-300">Available: {Number(product.quantity || 0)}</p>
               <p className="text-xs text-neutral-300">Sizes: {(product.sizes || []).join(', ')}</p>
@@ -1329,7 +1405,7 @@ function ProductDetailsPage({ token, addToCart, toggleFavorite, isFavorite }) {
         <div>
           <p className="text-sm uppercase tracking-widest text-neutral-300">{product.brand}</p>
           <h2 className="text-3xl font-black">{product.name}</h2>
-          <p className="mt-1 text-neutral-200">{starsFromRating(product.rating)} <span className="text-neutral-400">({product.rating})</span></p>
+          <p className="mt-1 text-neutral-200">{starsFromRating(product.rating)} <span className="text-neutral-400">({Number(product.rating || 0).toFixed(1)})</span></p>
           <p className="mt-3 text-3xl font-bold text-white">₹{product.price}</p>
           <p className="text-sm text-neutral-300">Available: {Number(product.quantity || 0)}</p>
           <p className="text-sm text-neutral-300">Available sizes: {(product.sizes || []).join(', ')}</p>
@@ -1351,6 +1427,18 @@ function ProductDetailsPage({ token, addToCart, toggleFavorite, isFavorite }) {
                 </button>
               );
             })}
+          </div>
+
+          <div className="mt-5 rounded-2xl border border-neutral-700 bg-black p-4">
+            <h3 className="font-semibold text-white">Product Description</h3>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-300">
+              Elevate your wardrobe with the {product.name} from {product.brand}. Designed for both comfort and premium style, this piece features high-quality materials tailored for a modern fit. Whether you're dressing up or keeping it casual, its versatile design makes it a perfect addition to your collection.
+            </p>
+            <ul className="mt-3 list-inside list-disc text-sm text-neutral-400 space-y-1">
+              <li>Premium, breathable fabric</li>
+              <li>Modern, tailored styling</li>
+              <li>Machine washable</li>
+            </ul>
           </div>
 
           <label className="mt-4 block text-sm">Upload Photo</label>
@@ -1439,25 +1527,32 @@ function ProductDetailsPage({ token, addToCart, toggleFavorite, isFavorite }) {
       </section>
 
       {result && (
-        <section className="mt-6 rounded-3xl border border-neutral-700 bg-neutral-950 p-5 shadow-sm">
-          <h3 className="text-2xl font-bold">Virtual Try-On Result</h3>
-          <img src={result.imageUrl} alt="Try-on result" className="mt-4 h-[420px] w-full rounded-2xl object-contain bg-black" />
+        <section className="mt-6 rounded-3xl border border-neutral-600 bg-neutral-900 overflow-hidden shadow-2xl">
+          <div className="bg-gradient-to-r from-blue-600 to-cyan-600 px-5 py-4">
+            <h3 className="text-xl font-bold text-white">Your Virtual Try-On Result</h3>
+            <p className="text-xs text-white/80">AI-generated preview</p>
+          </div>
+          <div className="p-5 flex flex-col items-center">
+            <img src={result.imageUrl} alt="Try-on result" className="max-h-[600px] w-full max-w-2xl rounded-2xl object-contain bg-black shadow-lg" />
 
-          <div className="mt-4 rounded-2xl border border-neutral-700 bg-black p-4">
-            <div className="flex items-center gap-3">
-              <img src={toAssetUrl(product.image)} alt={product.name} className="h-16 w-16 rounded-lg object-cover" />
-              <div>
-                <p className="text-lg font-semibold">{product.name}</p>
-                <p className="text-sm text-neutral-300">Estimated Size: {result.selectedSize}</p>
+            <div className="mt-6 w-full max-w-2xl rounded-2xl border border-neutral-700 bg-black p-5">
+              <div className="flex items-center gap-4">
+                <img src={toAssetUrl(product.image)} alt={product.name} className="h-20 w-20 rounded-xl object-cover" />
+                <div>
+                  <p className="text-xl font-bold text-white">{product.name}</p>
+                  <p className="mt-1 inline-block rounded-full bg-neutral-800 px-3 py-1 text-sm text-neutral-200">
+                    <span className="text-cyan-400 font-semibold">AI Recommended Size:</span> {result.selectedSize}
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                className="mt-3 rounded-xl border border-neutral-500 bg-neutral-900 px-3 py-2 text-sm text-white"
+                onClick={() => setShowInfo((prev) => !prev)}
+              >
+                {showInfo ? 'Hide Info' : 'Info'}
+              </button>
             </div>
-            <button
-              type="button"
-              className="mt-3 rounded-xl border border-neutral-500 bg-neutral-900 px-3 py-2 text-sm text-white"
-              onClick={() => setShowInfo((prev) => !prev)}
-            >
-              {showInfo ? 'Hide Info' : 'Info'}
-            </button>
 
             {showInfo && (
               <>
@@ -1522,7 +1617,7 @@ function ProductDetailsPage({ token, addToCart, toggleFavorite, isFavorite }) {
             <article key={review._id} className="rounded-xl border border-neutral-700 bg-black p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold">{review.user?.email || 'User'}</p>
-                <p className="text-sm text-neutral-300">{starsFromRating(review.rating)} ({review.rating})</p>
+                <p className="text-sm text-neutral-300">{starsFromRating(review.rating)} <span className="text-xs">({Number(review.rating || 0).toFixed(1)})</span></p>
               </div>
               {review.verifiedBuyer && (
                 <p className="mt-1 text-xs uppercase tracking-wide text-emerald-300">Verified Buyer</p>
@@ -1624,54 +1719,111 @@ function CartPage({ cart, updateCartItem, removeCartItem }) {
   );
 }
 
-function CheckoutPage({ cart, onCheckout }) {
+function CheckoutPage({ cart, user, onCheckout }) {
+  const navigate = useNavigate();
   const [paymentMethod, setPaymentMethod] = useState('COD');
   const [transactionRef, setTransactionRef] = useState('');
+
+  const defaultAddress = user?.addresses?.find(a => a.isDefault) || null;
+  const addresses = user?.addresses || [];
+
+  const [addressForm, setAddressForm] = useState(defaultAddress || {
+    flat: '', street: '', city: '', state: '', pincode: ''
+  });
+  const [usingSaved, setUsingSaved] = useState(!!defaultAddress);
   const [couponCode, setCouponCode] = useState('');
   const [couponInfo, setCouponInfo] = useState(null);
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [status, setStatus] = useState('');
+  const [razorpayLoading, setRazorpayLoading] = useState(false);
 
   const subtotal = Number(cart.totalAmount || 0);
   const discountAmount = Number(couponInfo?.discountAmount || 0);
   const finalTotal = Math.max(subtotal - discountAmount, 0);
 
-  const applyCoupon = async () => {
-    if (!couponCode.trim()) {
-      setStatus('Enter coupon code first.');
-      return;
-    }
+  const INDIAN_PINCODE = /^[1-9][0-9]{5}$/;
 
+  const validateAddress = () => {
+    if (!addressForm.flat.trim() || !addressForm.street.trim() || !addressForm.city.trim() || !addressForm.state.trim()) {
+      setStatus('Please provide a complete shipping address.'); return false;
+    }
+    if (!INDIAN_PINCODE.test(addressForm.pincode.trim())) {
+      setStatus('Please enter a valid 6-digit Indian PIN code (e.g. 400001).'); return false;
+    }
+    return true;
+  };
+
+  const handleAddressSelect = (e) => {
+    const val = e.target.value;
+    if (val === 'new') { setAddressForm({ flat: '', street: '', city: '', state: '', pincode: '' }); setUsingSaved(false); }
+    else { const sel = addresses.find(a => a._id === val); if (sel) { setAddressForm(sel); setUsingSaved(true); } }
+  };
+
+  const applyCoupon = async () => {
+    if (!couponCode.trim()) { setStatus('Enter coupon code first.'); return; }
     setApplyingCoupon(true);
     try {
-      const { data } = await http.post('/coupons/validate', {
-        code: couponCode.trim(),
-        subtotal,
-      });
-      setCouponInfo(data);
-      setStatus(`Coupon ${data.code} applied successfully.`);
-    } catch (error) {
-      setCouponInfo(null);
-      setStatus(error.response?.data?.message || 'Invalid coupon code.');
-    } finally {
-      setApplyingCoupon(false);
-    }
+      const { data } = await http.post('/coupons/validate', { code: couponCode.trim(), subtotal });
+      setCouponInfo(data); setStatus(`Coupon ${data.code} applied — ₹${data.discountAmount} off!`);
+    } catch (error) { setCouponInfo(null); setStatus(error.response?.data?.message || 'Invalid coupon code.'); }
+    finally { setApplyingCoupon(false); }
   };
 
   const placeOrder = async () => {
-    if (!cart.items.length) {
-      setStatus('Cart is empty.');
-      return;
-    }
+    if (!cart.items.length) { setStatus('Cart is empty.'); return; }
+    if (!validateAddress()) return;
     try {
-      await onCheckout(paymentMethod, transactionRef, couponCode.trim());
-      setStatus('Order placed successfully.');
-      setTransactionRef('');
-      setCouponCode('');
-      setCouponInfo(null);
-    } catch (error) {
-      setStatus(error.response?.data?.message || 'Checkout failed.');
-    }
+      await onCheckout(paymentMethod, transactionRef, couponCode.trim(), {
+        flat: addressForm.flat.trim(), street: addressForm.street.trim(),
+        city: addressForm.city.trim(), state: addressForm.state.trim(), pincode: addressForm.pincode.trim(),
+      });
+      setStatus('Order placed successfully.'); setTransactionRef(''); setCouponCode(''); setCouponInfo(null);
+      navigate('/orders');
+    } catch (error) { setStatus(error.response?.data?.message || 'Checkout failed.'); }
+  };
+
+  const loadRazorpayScript = () => new Promise((resolve) => {
+    if (document.getElementById('razorpay-checkout-js')) { resolve(true); return; }
+    const script = document.createElement('script');
+    script.id = 'razorpay-checkout-js';
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true); script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
+  const payWithRazorpay = async () => {
+    if (!cart.items.length) { setStatus('Cart is empty.'); return; }
+    if (!validateAddress()) return;
+    if (finalTotal <= 0) { setStatus('Order total must be greater than ₹0.'); return; }
+    setRazorpayLoading(true); setStatus('');
+    try {
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded) { setStatus('Failed to load Razorpay. Check your internet connection.'); return; }
+      const { data: rpOrder } = await http.post('/payment/create-order', { amount: finalTotal, receipt: `cart_${Date.now()}` });
+      const options = {
+        key: rpOrder.key_id, amount: rpOrder.amount, currency: rpOrder.currency || 'INR',
+        name: 'Fitmatch AI', description: 'Fitmatch Order Payment', order_id: rpOrder.order_id,
+        theme: { color: '#ffffff' },
+        prefill: { name: user?.name || '', email: user?.email || '', contact: user?.phone || '' },
+        handler: async (response) => {
+          try {
+            await http.post('/payment/verify', {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            await onCheckout('Razorpay', response.razorpay_payment_id, couponCode.trim(), {
+              flat: addressForm.flat.trim(), street: addressForm.street.trim(),
+              city: addressForm.city.trim(), state: addressForm.state.trim(), pincode: addressForm.pincode.trim(),
+            });
+            setStatus('Payment successful! Order placed.'); setCouponCode(''); setCouponInfo(null); navigate('/orders');
+          } catch (err) { setStatus(err.response?.data?.message || 'Payment verified but order failed. Contact support.'); }
+        },
+        modal: { ondismiss: () => setStatus('Payment cancelled.') },
+      };
+      const rzp = new window.Razorpay(options); rzp.open();
+    } catch (err) { setStatus(err.response?.data?.message || 'Unable to initiate Razorpay payment.'); }
+    finally { setRazorpayLoading(false); }
   };
 
   return (
@@ -1679,25 +1831,63 @@ function CheckoutPage({ cart, onCheckout }) {
       <section className="rounded-3xl border border-neutral-700 bg-neutral-950 p-5 backdrop-blur-xl">
         <h2 className="text-3xl font-black">Secure Checkout</h2>
         <div className="mt-4 space-y-3">
+
+          {addresses.length > 0 && (
+            <div className="space-y-1">
+              <label className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Saved Address</label>
+              <select className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" onChange={handleAddressSelect} defaultValue="new">
+                <option value="new">Use New Address</option>
+                {addresses.map((addr) => (
+                  <option key={addr._id} value={addr._id}>{addr.flat}, {addr.street}, {addr.city} – {addr.pincode}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[['flat', 'Flat / House No.', 'e.g. Flat 4B'], ['street', 'Street', 'e.g. Fashion Ave'], ['city', 'City', 'e.g. Mumbai'], ['state', 'State', 'e.g. Maharashtra']].map(([field, label, ph]) => (
+              <div key={field} className="space-y-1">
+                <label className="text-xs font-semibold uppercase tracking-widest text-neutral-400">{label}</label>
+                <input disabled={usingSaved} className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white disabled:opacity-50" type="text" placeholder={ph} value={addressForm[field]} onChange={(e) => setAddressForm(p => ({ ...p, [field]: e.target.value }))} />
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-semibold uppercase tracking-widest text-neutral-400">PIN Code</label>
+            <input disabled={usingSaved} className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white disabled:opacity-50" type="text" placeholder="e.g. 400001" maxLength={6} inputMode="numeric" value={addressForm.pincode} onChange={(e) => setAddressForm(p => ({ ...p, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} />
+          </div>
+
+          <div className="my-3 h-px w-full bg-neutral-700" />
+
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <input className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="text" placeholder="Coupon code" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} />
+            <button type="button" className="rounded-xl border border-neutral-400 bg-neutral-900 px-3 py-2 text-white" onClick={applyCoupon} disabled={applyingCoupon}>{applyingCoupon ? '...' : 'Apply'}</button>
+          </div>
+
+          <div className="my-2 h-px w-full bg-neutral-700" />
+
+          {/* Primary: Razorpay */}
+          <button type="button" id="btn-pay-razorpay" className="w-full rounded-xl bg-[#002970] px-4 py-3 font-bold text-white transition hover:bg-[#003a8c] disabled:opacity-60" onClick={payWithRazorpay} disabled={razorpayLoading}>
+            {razorpayLoading ? 'Opening Razorpay...' : '💳 Pay with Razorpay'}
+          </button>
+
+          <div className="flex items-center gap-3 text-xs text-neutral-500">
+            <div className="h-px flex-1 bg-neutral-700" /> or pay manually <div className="h-px flex-1 bg-neutral-700" />
+          </div>
+
+          {/* Manual: COD / UPI / Card */}
           <select className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
             <option value="COD">Cash on Delivery</option>
             <option value="UPI">UPI</option>
             <option value="Card">Card</option>
           </select>
-          <input className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="text" placeholder="Transaction ref (UPI/Card)" value={transactionRef} onChange={(e) => setTransactionRef(e.target.value)} />
-          <div className="grid grid-cols-[1fr_auto] gap-2">
-            <input
-              className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white"
-              type="text"
-              placeholder="Coupon code"
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-            />
-            <button type="button" className="rounded-xl border border-neutral-400 bg-neutral-900 px-3 py-2 text-white" onClick={applyCoupon} disabled={applyingCoupon}>
-              {applyingCoupon ? 'Applying...' : 'Apply'}
-            </button>
-          </div>
-          <button type="button" className="w-full rounded-xl border border-white bg-white px-3 py-2 font-semibold text-black" onClick={placeOrder}>Pay Now</button>
+          {(paymentMethod === 'UPI' || paymentMethod === 'Card') && (
+            <input className="w-full rounded-xl border border-neutral-600 bg-black px-3 py-2 text-white" type="text" placeholder="Transaction / UTR reference" value={transactionRef} onChange={(e) => setTransactionRef(e.target.value)} />
+          )}
+          <button type="button" id="btn-place-order" className="w-full rounded-xl border border-neutral-500 bg-neutral-900 px-3 py-2 text-sm text-white hover:bg-neutral-800" onClick={placeOrder}>
+            Place Order ({paymentMethod})
+          </button>
         </div>
         {status && <p className="mt-4 rounded-xl border border-neutral-600 bg-neutral-900 px-3 py-2 text-sm text-white">{status}</p>}
       </section>
@@ -1720,7 +1910,8 @@ function CheckoutPage({ cart, onCheckout }) {
           <p>Subtotal: ₹{subtotal}</p>
           <p>Discount: ₹{discountAmount}</p>
         </div>
-        <p className="mt-1 text-2xl font-bold text-white">Estimated Total: ₹{finalTotal}</p>
+        <p className="mt-1 text-2xl font-bold text-white">Total: ₹{finalTotal}</p>
+        <p className="mt-2 text-xs text-neutral-500">Secure payment • Cards, UPI & Wallets via Razorpay</p>
       </section>
     </div>
   );
@@ -1791,24 +1982,47 @@ function OrdersPage({ orders }) {
             <p className="mt-1 text-sm text-neutral-300">Discount: ₹{order.discountAmount || 0} {order.couponCode ? `(Coupon: ${order.couponCode})` : ''}</p>
             <p className="mt-1 text-sm text-neutral-300">Total: ₹{order.totalAmount}</p>
 
+            {order.shippingAddress?.location && (
+              <div className="mt-2 rounded-xl border border-neutral-700 bg-neutral-900/50 p-3">
+                <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Shipping To</p>
+                <p className="mt-1 text-sm text-white">{order.shippingAddress.location}</p>
+                <p className="text-xs text-neutral-400">PIN: {order.shippingAddress.pincode}</p>
+              </div>
+            )}
+
             {order.status !== 'cancelled' ? (
               <div className="mt-3 rounded-xl border border-neutral-700 bg-black p-3">
-                <div className="grid grid-cols-4 gap-2 text-center text-xs">
+                <div className="grid grid-cols-4 gap-2 text-center text-xs relative z-10">
                   {ORDER_STEPS.map((step, index) => {
                     const currentIndex = ORDER_STEPS.indexOf(order.status);
                     const active = currentIndex >= index;
+                    const isPast = currentIndex > index;
+
+                    // Add some simulated timeline flavor
+                    const dateObj = new Date(order.createdAt);
+                    dateObj.setDate(dateObj.getDate() + index * 2);
+
                     return (
-                      <div key={`${order._id}-${step}`} className="space-y-1">
-                        <div className={active ? 'mx-auto h-3 w-3 rounded-full bg-white' : 'mx-auto h-3 w-3 rounded-full bg-neutral-600'} />
-                        <p className={active ? 'text-white' : 'text-neutral-500'}>{step}</p>
+                      <div key={`${order._id}-${step}`} className="space-y-2 flex flex-col items-center">
+                        <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${active ? 'bg-gradient-to-r from-blue-500 to-cyan-400 text-white shadow-[0_0_10px_rgba(6,182,212,0.5)]'
+                          : 'bg-neutral-800 text-neutral-500 border border-neutral-700'
+                          }`}>
+                          {isPast ? '✓' : index + 1}
+                        </div>
+                        <div>
+                          <p className={`font-semibold capitalize ${active ? 'text-white' : 'text-neutral-500'}`}>{step}</p>
+                          <p className={`text-[10px] ${active ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                            {active ? dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Pending'}
+                          </p>
+                        </div>
                       </div>
                     );
                   })}
                 </div>
-                <div className="mt-2 h-1 w-full rounded-full bg-neutral-700">
+                <div className="relative -mt-9 mb-6 h-1 w-full rounded-full bg-neutral-800">
                   <div
-                    className="h-1 rounded-full bg-white"
-                    style={{ width: `${((Math.max(ORDER_STEPS.indexOf(order.status), 0) + 1) / ORDER_STEPS.length) * 100}%` }}
+                    className="absolute h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-700"
+                    style={{ width: `${(Math.max(ORDER_STEPS.indexOf(order.status), 0) / (ORDER_STEPS.length - 1)) * 100}%` }}
                   />
                 </div>
               </div>
@@ -1871,6 +2085,234 @@ function OrdersPage({ orders }) {
             </div>
           </article>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function ProfilePage({ user, setUser }) {
+  const [age, setAge] = useState(user?.age || '');
+  const [location, setLocation] = useState(user?.location || '');
+  const [pincode, setPincode] = useState(user?.pincode || '');
+  const [status, setStatus] = useState('');
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    const INDIAN_PINCODE = /^[1-9][0-9]{5}$/;
+    if (pincode && !INDIAN_PINCODE.test(pincode.trim())) {
+      setStatus('Please enter a valid 6-digit Indian PIN code (e.g. 400001).');
+      return;
+    }
+    try {
+      const { data } = await http.put('/auth/profile', {
+        age: age ? Number(age) : undefined,
+        location,
+        pincode,
+      });
+      setUser(data.user);
+      setStatus('Profile updated successfully.');
+      setTimeout(() => setStatus(''), 3000);
+    } catch (error) {
+      setStatus(error.response?.data?.message || 'Failed to update profile.');
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 pt-10">
+      <div className="overflow-hidden rounded-3xl border border-neutral-700 bg-neutral-950/80 shadow-2xl backdrop-blur-2xl">
+        {/* Header styling for premium look */}
+        <div className="bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 px-8 py-6">
+          <h2 className="text-3xl font-black tracking-wide text-white">Your Profile</h2>
+          <p className="mt-1 text-sm text-neutral-400">Manage your shipping info and details</p>
+        </div>
+
+        <form onSubmit={handleUpdate} className="space-y-6 p-8">
+          <div>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Email Address</label>
+            <input
+              type="email"
+              value={user?.email || ''}
+              disabled
+              className="w-full cursor-not-allowed rounded-xl border border-neutral-800 bg-neutral-900 px-4 py-3 text-neutral-500"
+            />
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Age</label>
+              <input
+                type="number"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder="e.g. 24"
+                className="w-full rounded-xl border border-neutral-700 bg-black px-4 py-3 text-white focus:border-white focus:outline-none focus:ring-1 focus:ring-white transition-all"
+              />
+            </div>
+            <div>
+              <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-neutral-400">PIN Code (India)</label>
+              <input
+                type="text"
+                value={pincode}
+                maxLength={6}
+                inputMode="numeric"
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="e.g. 400001"
+                className="w-full rounded-xl border border-neutral-700 bg-black px-4 py-3 text-white focus:border-white focus:outline-none focus:ring-1 focus:ring-white transition-all"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Full Shipping Address (India)</label>
+            <textarea
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="e.g. Flat 4B, Andheri West, Mumbai, Maharashtra"
+              rows={3}
+              className="w-full resize-none rounded-xl border border-neutral-700 bg-black px-4 py-3 text-white focus:border-white focus:outline-none focus:ring-1 focus:ring-white transition-all"
+            />
+          </div>
+
+          <div className="pt-2">
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-gradient-to-r from-neutral-200 to-white px-4 py-3.5 font-bold tracking-wide text-black shadow-lg shadow-white/10 transition-all hover:scale-[1.02] hover:shadow-white/20 active:scale-[0.98]"
+            >
+              Save Profile Changes
+            </button>
+          </div>
+
+          {status && (
+            <div className={`rounded-xl border px-4 py-3 text-sm text-center font-medium ${status.includes('successfully') ? 'border-green-500/30 bg-green-500/10 text-green-400' : 'border-red-500/30 bg-red-500/10 text-red-400'}`}>
+              {status}
+            </div>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function AddressesPage({ user, setUser }) {
+  const [form, setForm] = useState({ flat: '', street: '', city: '', state: '', pincode: '' });
+  const [status, setStatus] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
+  const addresses = user?.addresses || [];
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const INDIAN_PINCODE = /^[1-9][0-9]{5}$/;
+    if (!form.flat.trim() || !form.street.trim() || !form.city.trim() || !form.state.trim()) {
+      setStatus('Please fill out all address fields.');
+      return;
+    }
+    if (!INDIAN_PINCODE.test(form.pincode)) {
+      setStatus('Please enter a valid 6-digit Indian PIN code.');
+      return;
+    }
+
+    try {
+      const newAddresses = [...addresses];
+      if (addresses.length === 0) {
+        newAddresses.push({ ...form, isDefault: true });
+      } else {
+        newAddresses.push({ ...form, isDefault: false });
+      }
+
+      const { data } = await http.put('/auth/profile', { addresses: newAddresses });
+      setUser(data.user);
+      setForm({ flat: '', street: '', city: '', state: '', pincode: '' });
+      setIsEditing(false);
+      setStatus('Address added successfully.');
+      setTimeout(() => setStatus(''), 3000);
+    } catch (error) {
+      setStatus(error.response?.data?.message || 'Failed to save address.');
+    }
+  };
+
+  const removeAddress = async (indexStr) => {
+    const idx = Number(indexStr);
+    const newAddresses = addresses.filter((_, i) => i !== idx);
+    if (newAddresses.length > 0 && addresses[idx].isDefault) {
+      newAddresses[0].isDefault = true;
+    }
+
+    try {
+      const { data } = await http.put('/auth/profile', { addresses: newAddresses });
+      setUser(data.user);
+    } catch {
+      setStatus('Failed to remove address.');
+    }
+  };
+
+  const setDefault = async (indexStr) => {
+    const idx = Number(indexStr);
+    const newAddresses = addresses.map((addr, i) => ({ ...addr, isDefault: i === idx }));
+    try {
+      const { data } = await http.put('/auth/profile', { addresses: newAddresses });
+      setUser(data.user);
+    } catch {
+      setStatus('Failed to set default address.');
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 pt-10">
+      <h2 className="mb-6 text-3xl font-black">Saved Addresses</h2>
+
+      <div className="grid gap-6 md:grid-cols-[1fr_350px]">
+        <div className="space-y-4">
+          {addresses.length === 0 && <p className="text-neutral-400">You don't have any saved addresses yet.</p>}
+
+          {addresses.map((addr, idx) => (
+            <article key={addr._id || idx} className="rounded-2xl border border-neutral-700 bg-neutral-950 p-5 shadow-sm">
+              <div className="flex items-center gap-3 mb-2">
+                <h3 className="font-bold text-white uppercase tracking-wider">{addr.city} Address</h3>
+                {addr.isDefault && <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-400">Default</span>}
+              </div>
+              <p className="text-sm text-neutral-300">{addr.flat}, {addr.street}</p>
+              <p className="text-sm text-neutral-300">{addr.city}, {addr.state} - {addr.pincode}</p>
+              <div className="mt-4 flex gap-3">
+                {!addr.isDefault && (
+                  <button type="button" className="text-xs font-semibold text-white/70 hover:text-white" onClick={() => setDefault(idx)}>Set as Default</button>
+                )}
+                <button type="button" className="text-xs font-semibold text-red-400 hover:text-red-300" onClick={() => removeAddress(idx)}>Remove</button>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div>
+          <div className="rounded-3xl border border-neutral-700 bg-black p-6">
+            <h3 className="mb-4 text-xl font-bold">Add New Address</h3>
+            <form onSubmit={handleSave} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Flat / House No.</label>
+                <input required type="text" value={form.flat} onChange={(e) => setForm(p => ({ ...p, flat: e.target.value }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">Street Name</label>
+                <input required type="text" value={form.street} onChange={(e) => setForm(p => ({ ...p, street: e.target.value }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">City</label>
+                  <input required type="text" value={form.city} onChange={(e) => setForm(p => ({ ...p, city: e.target.value }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">State</label>
+                  <input required type="text" value={form.state} onChange={(e) => setForm(p => ({ ...p, state: e.target.value }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-widest text-neutral-400">PIN Code (India)</label>
+                <input required type="text" maxLength={6} inputMode="numeric" value={form.pincode} onChange={(e) => setForm(p => ({ ...p, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-white" />
+              </div>
+              <button type="submit" className="w-full rounded-xl bg-white px-4 py-2 font-bold text-black mt-2">Save Address</button>
+              {status && <p className="mt-2 text-xs text-red-300">{status}</p>}
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   );

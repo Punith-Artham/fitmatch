@@ -6,6 +6,7 @@ const orderRoutes = require('./orderRoutes');
 const couponRoutes = require('./couponRoutes');
 const inferenceRoutes = require('./inferenceRoutes');
 const favoritesRoutes = require('./favoritesRoutes');
+const paymentRoutes = require('./paymentRoutes');
 
 const router = express.Router();
 
@@ -20,5 +21,6 @@ router.use('/orders', orderRoutes);
 router.use('/coupons', couponRoutes);
 router.use('/inference', inferenceRoutes);
 router.use('/favorites', favoritesRoutes);
+router.use('/payment', paymentRoutes);
 
 module.exports = router;
