@@ -23,13 +23,13 @@ const checkout = async (req, res, next) => {
 
     const composedLocation = `${shippingAddress.flat}, ${shippingAddress.street}, ${shippingAddress.city}, ${shippingAddress.state}`;
 
-    if (!['UPI', 'Card', 'COD'].includes(paymentMethod)) {
+    if (!['UPI', 'Card', 'COD', 'Razorpay'].includes(paymentMethod)) {
       return res.status(400).json({ message: 'Invalid payment method' });
     }
 
-    if ((paymentMethod === 'UPI' || paymentMethod === 'Card') && !transactionRef.trim()) {
+    if ((paymentMethod === 'UPI' || paymentMethod === 'Card' || paymentMethod === 'Razorpay') && !transactionRef.trim()) {
       return res.status(400).json({
-        message: 'Transaction reference is required for UPI/Card payment',
+        message: 'Transaction reference is required for UPI/Card/Razorpay payment',
       });
     }
 

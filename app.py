@@ -22,6 +22,21 @@ import uuid
 import re
 from dotenv import load_dotenv
 
+# TensorFlow/Keras imports for VGG16 gender prediction
+try:
+    from tensorflow.keras.applications import VGG16
+    from tensorflow.keras.models import Model
+    from tensorflow.keras.layers import GlobalAveragePooling2D, Dense
+    from tensorflow.keras import optimizers
+    from tensorflow.keras.preprocessing import image as keras_image
+    from tensorflow.keras.applications.vgg16 import preprocess_input
+    TENSORFLOW_AVAILABLE = True
+except ImportError:
+    print("WARNING: TensorFlow not available. VGG16 gender prediction will be disabled.")
+    TENSORFLOW_AVAILABLE = False
+    VGG16 = None
+    Model = None
+
 try:
     _deepface_module = __import__('deepface')
     DeepFace = getattr(_deepface_module, 'DeepFace', None)
@@ -58,6 +73,7 @@ def _razorpay_client():
 
 def rapidapi_headers():
     if not RAPIDAPI_KEY:
+        print("WARNING: RAPIDAPI_KEY is not configured")
         return None
     return {
         'x-rapidapi-host': RAPIDAPI_HOST,
@@ -252,6 +268,46 @@ def getData():
         return jsonify(json.dumps(dataset))
     except Exception:
         return jsonify({"error": "Dataset not found"}), 404
+
+@app.route('/api/test-rapidapi', methods=['GET'])
+def test_rapidapi():
+    """Test endpoint to verify Rapid API configuration"""
+    config_status = {
+        'rapidapi_configured': bool(RAPIDAPI_KEY),
+        'rapidapi_host': RAPIDAPI_HOST,
+        'rapidapi_url': RAPIDAPI_URL,
+        'key_length': len(RAPIDAPI_KEY) if RAPIDAPI_KEY else 0
+    }
+    
+    if not RAPIDAPI_KEY:
+        return jsonify({
+            'status': 'error',
+            'message': 'RAPIDAPI_KEY is not configured in environment variables',
+            'config': config_status
+        }), 500
+    
+    # Test if we can reach the API (without sending actual files)
+    try:
+        test_response = requests.get(
+            f"https://{RAPIDAPI_HOST}",
+            headers={'x-rapidapi-key': RAPIDAPI_KEY},
+            timeout=5
+        )
+        return jsonify({
+            'status': 'success',
+            'message': 'Rapid API key is configured',
+            'config': config_status,
+            'api_reachable': True,
+            'note': 'Key configured but actual try-on requires valid subscription'
+        })
+    except Exception as e:
+        return jsonify({
+            'status': 'warning',
+            'message': 'Rapid API key configured but endpoint test failed',
+            'config': config_status,
+            'error': str(e),
+            'note': 'This may be normal - the API might only respond to POST requests with files'
+        })
 
 @app.route('/home')
 def home():
@@ -669,6 +725,9 @@ def upload_file():
             if headers is None:
                 return jsonify({"error": "RAPIDAPI_KEY is not configured in environment"}), 500
 
+            print(f"Making request to Rapid API: {RAPIDAPI_URL}")
+            print(f"Headers configured: x-rapidapi-host={RAPIDAPI_HOST}")
+            
             response = None
             timeout_attempts = [(20, 180), (25, 240)]
             last_exception = None
@@ -680,8 +739,10 @@ def upload_file():
                         headers=headers,
                         timeout=(connect_timeout, read_timeout),
                     )
+                    print(f"Rapid API Response Status: {response.status_code}")
                     break
                 except requests.Timeout as exc:
+                    print(f"Timeout occurred on attempt with timeout {connect_timeout}s/{read_timeout}s")
                     last_exception = exc
                     clothing_file.seek(0)
                     avatar_file.seek(0)
@@ -705,11 +766,21 @@ def upload_file():
         try:
             error_payload = response.json()
             payload_text = json.dumps(error_payload).lower()
+            print(f"Rapid API Error Response: {error_payload}")
         except ValueError:
             error_payload = {}
             payload_text = (response.text or '').lower()
+            print(f"Rapid API Error Text: {response.text[:200]}")
 
-        if 'image_too_small' in payload_text or 'too small' in payload_text:
+        # Log the actual error for debugging
+        print(f"Rapid API returned status {response.status_code}")
+        
+        # Check for common API errors
+        if response.status_code == 401 or response.status_code == 403:
+            friendly_message = "API authentication failed. Please check your Rapid API key configuration."
+        elif response.status_code == 429:
+            friendly_message = "API rate limit exceeded. Please try again later."
+        elif 'image_too_small' in payload_text or 'too small' in payload_text:
             if 'avatar' in payload_text:
                 friendly_message = "Avatar image is too small. Please upload a larger avatar photo."
             elif 'clothing' in payload_text or 'cloth' in payload_text:
@@ -720,9 +791,11 @@ def upload_file():
             friendly_message = "Face not detected clearly. Please upload a clearer front-facing avatar image."
         elif 'invalid' in payload_text or 'format' in payload_text:
             friendly_message = "Invalid image format. Please upload JPG, JPEG, or PNG files."
+        elif 'subscription' in payload_text or 'plan' in payload_text:
+            friendly_message = "API subscription error. The Rapid API plan may need to be upgraded."
 
         status_code = response.status_code if 400 <= response.status_code < 600 else 500
-        return jsonify({"error": friendly_message}), status_code
+        return jsonify({"error": friendly_message, "api_status": response.status_code}), status_code
 
     except requests.Timeout:
         return jsonify({"error": "Upload timed out while processing with try-on API. Please try again."}), 504
@@ -792,6 +865,34 @@ gender_scaler = _load_scaler([
     "gender_scaler.pkl",
     "svm_gender_scaler.pkl",
 ])
+
+# VGG16 Gender Model Initialization
+def create_gender_model_vgg16():
+    """Create VGG16-based gender classification model"""
+    if not TENSORFLOW_AVAILABLE:
+        return None
+    try:
+        base_model = VGG16(weights='imagenet', include_top=False, input_shape=(224, 224, 3))
+        x = base_model.output
+        x = GlobalAveragePooling2D()(x)
+        x = Dense(1024, activation='relu')(x)
+        x = Dense(1, activation='sigmoid')(x)
+        model = Model(inputs=base_model.input, outputs=x)
+        model.compile(optimizer=optimizers.Adam(), 
+                     loss='binary_crossentropy', 
+                     metrics=['accuracy'])
+        return model
+    except Exception as e:
+        print(f"Error creating VGG16 gender model: {e}")
+        return None
+
+try:
+    vgg16_gender_model = create_gender_model_vgg16()
+    if vgg16_gender_model:
+        print("VGG16 gender model initialized successfully")
+except Exception as e:
+    print(f"Failed to initialize VGG16 gender model: {e}")
+    vgg16_gender_model = None
 
 size_svm_model = _load_first_model([
     "size_svm_model.pkl",

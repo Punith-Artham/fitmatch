@@ -130,6 +130,25 @@ const updateProfile = async (req, res, next) => {
   }
 };
 
+const getAllUsers = async (req, res, next) => {
+  try {
+    const users = await User.find({ role: 'user' }).select('-password');
+    return res.json({
+      items: users.map(user => ({
+        _id: user._id,
+        email: user.email,
+        role: user.role,
+        age: user.age,
+        addresses: user.addresses || [],
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt
+      }))
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   registerAdmin,
@@ -137,4 +156,5 @@ module.exports = {
   loginAdmin,
   me,
   updateProfile,
+  getAllUsers,
 };

@@ -16,7 +16,7 @@ router.use(protect);
 router.post(
   '/checkout',
   [
-    body('paymentMethod').isIn(['UPI', 'Card', 'COD']).withMessage('Invalid payment method'),
+    body('paymentMethod').isIn(['UPI', 'Card', 'COD', 'Razorpay']).withMessage('Invalid payment method'),
     body('transactionRef').optional().isString(),
     body('couponCode').optional().isString(),
     validateRequest,

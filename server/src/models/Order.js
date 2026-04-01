@@ -17,7 +17,7 @@ const orderSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     items: { type: [orderItemSchema], required: true },
     totalAmount: { type: Number, required: true, min: 0 },
-    paymentMethod: { type: String, enum: ['UPI', 'Card', 'COD'], required: true },
+    paymentMethod: { type: String, enum: ['UPI', 'Card', 'COD', 'Razorpay'], required: true },
     transactionRef: { type: String, default: '' },
     couponCode: { type: String, default: '' },
     discountAmount: { type: Number, default: 0, min: 0 },

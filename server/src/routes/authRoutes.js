@@ -6,9 +6,10 @@ const {
   login,
   loginAdmin,
   me,
+  getAllUsers,
 } = require('../controllers/authController');
 const { validateRequest } = require('../middlewares/errorHandler');
-const { protect } = require('../middlewares/auth');
+const { protect, authorizeRoles } = require('../middlewares/auth');
 
 const router = express.Router();
 
@@ -53,6 +54,8 @@ router.post(
 );
 
 router.get('/me', protect, me);
+
+router.get('/users', protect, authorizeRoles('admin'), require('../controllers/authController').getAllUsers);
 
 router.put(
   '/profile',

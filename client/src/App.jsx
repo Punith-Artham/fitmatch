@@ -663,6 +663,7 @@ function AdminDashboard() {
   const [products, setProducts] = useState([]);
   const [allOrders, setAllOrders] = useState([]);
   const [coupons, setCoupons] = useState([]);
+  const [users, setUsers] = useState([]);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState('');
@@ -707,14 +708,20 @@ function AdminDashboard() {
   };
 
   const loadAllOrders = async () => {
-    const { data } = await http.get('/orders/admin');
-    const items = data.items || [];
-    setAllOrders(items);
-    const nextStatus = {};
-    items.forEach((order) => {
-      nextStatus[order._id] = order.status;
-    });
-    setOrderEdits(nextStatus);
+    try {
+      const { data } = await http.get('/orders/admin');
+      const items = data.items || [];
+      setAllOrders(items);
+      const nextStatus = {};
+      items.forEach((order) => {
+        nextStatus[order._id] = order.status;
+      });
+      setOrderEdits(nextStatus);
+    } catch (error) {
+      console.error('Failed to load orders:', error);
+      setStatus('Failed to load orders. Please check your admin permissions.');
+      setAllOrders([]);
+    }
   };
 
   const loadCoupons = async () => {
@@ -722,8 +729,13 @@ function AdminDashboard() {
     setCoupons(data.items || []);
   };
 
+  const loadUsers = async () => {
+    const { data } = await http.get('/auth/users');
+    setUsers(data.items || []);
+  };
+
   useEffect(() => {
-    Promise.all([loadProducts(), loadAllOrders(), loadCoupons()]).catch(() => setStatus('Unable to load admin data.'));
+    Promise.all([loadProducts(), loadAllOrders(), loadCoupons(), loadUsers()]).catch(() => setStatus('Unable to load admin data.'));
   }, []);
 
   const onCreate = async (event) => {
@@ -986,44 +998,112 @@ function AdminDashboard() {
         </section>
 
         <section className="rounded-[2rem] border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-2xl">
-          <h3 className="mb-6 text-xl font-bold text-white">Manage Orders</h3>
-          <div className="space-y-4">
-            {allOrders.map((order) => (
-              <article key={order._id} className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/10">
-                <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-center">
-                  <div>
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-cyan-400">ID: <span className="text-white/80 font-mono ml-2">{order._id}</span></p>
-                    <p className="text-lg font-bold text-white mt-1">{order.user?.email || 'Guest User'}</p>
-                    <p className="text-sm font-semibold text-white/50 mt-1">Total: <span className="text-white">₹{order.totalAmount}</span></p>
+          <h3 className="mb-6 text-xl font-bold text-white">Manage Orders ({allOrders.length})</h3>
+          {allOrders.length === 0 ? (
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center backdrop-blur-xl">
+              <p className="text-white/50">No orders found. Orders will appear here when customers place orders.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {allOrders.map((order) => (
+                <article key={order._id} className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/10">
+                  <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] md:items-start">
+                    <div>
+                      <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-cyan-400">
+                        Order #{order._id.slice(-8)}
+                        <span className="ml-3 inline-flex rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                          {order.status}
+                        </span>
+                      </p>
+                      <p className="text-lg font-bold text-white mt-1">{order.user?.email || 'Guest User'}</p>
+                      <div className="mt-2 flex flex-wrap gap-3 text-sm text-white/50">
+                        <span className="font-semibold">Total: <span className="text-white">₹{order.totalAmount}</span></span>
+                        <span>• {order.items?.length || 0} item(s)</span>
+                        <span>• {order.paymentMethod}</span>
+                        {order.couponCode && <span className="text-green-400">• Coupon: {order.couponCode}</span>}
+                      </div>
+                      <p className="mt-1 text-xs text-white/40">
+                        {new Date(order.createdAt).toLocaleString('en-IN', { 
+                          dateStyle: 'medium', 
+                          timeStyle: 'short' 
+                        })}
+                      </p>
+
+                      {/* Order Details Toggle */}
+                      <button
+                        type="button"
+                        className="mt-3 text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition"
+                        onClick={() => setInfoOpenId((prev) => (prev === order._id ? '' : order._id))}
+                      >
+                        {infoOpenId === order._id ? '▼ Hide Details' : '▶ View Items & Address'}
+                      </button>
+
+                      {/* Expanded Order Details */}
+                      {infoOpenId === order._id && (
+                        <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-4 space-y-4">
+                          {/* Order Items */}
+                          <div>
+                            <h4 className="text-xs font-bold uppercase tracking-widest text-white/70 mb-2">Order Items</h4>
+                            <div className="space-y-2">
+                              {order.items?.map((item, idx) => (
+                                <div key={idx} className="flex justify-between text-sm">
+                                  <span className="text-white">{item.name} ({item.size}) × {item.quantity}</span>
+                                  <span className="text-white/50">₹{item.unitPrice * item.quantity}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Shipping Address */}
+                          <div>
+                            <h4 className="text-xs font-bold uppercase tracking-widest text-white/70 mb-2">Shipping Address</h4>
+                            <p className="text-sm text-white/80 leading-relaxed">
+                              {order.shippingAddress?.location}<br />
+                              PIN: {order.shippingAddress?.pincode}
+                            </p>
+                          </div>
+
+                          {/* Payment Info */}
+                          {order.transactionRef && (
+                            <div>
+                              <h4 className="text-xs font-bold uppercase tracking-widest text-white/70 mb-2">Payment Reference</h4>
+                              <p className="text-sm text-white/60 font-mono">{order.transactionRef}</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Status</label>
+                      <select
+                        className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm font-bold text-white outline-none focus:border-cyan-500/50 transition-colors md:w-48 capitalize"
+                        value={orderEdits[order._id] || order.status}
+                        onChange={(e) => setOrderEdits((prev) => ({ ...prev, [order._id]: e.target.value }))}
+                      >
+                        <option value="placed">Placed</option>
+                        <option value="processing">Processing</option>
+                        <option value="shipped">Shipped</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                      </select>
+                    </div>
+
+                    <div className="md:mt-5">
+                      <button
+                        type="button"
+                        className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-3 text-xs font-bold uppercase tracking-widest text-white shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40 disabled:opacity-50 disabled:hover:scale-100"
+                        disabled={orderSavingId === order._id || !orderEdits[order._id] || orderEdits[order._id] === order.status}
+                        onClick={() => updateOrderStatus(order._id)}
+                      >
+                        {orderSavingId === order._id ? 'Updating...' : 'Update Status'}
+                      </button>
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">Status</label>
-                    <select
-                      className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm font-bold text-white outline-none focus:border-cyan-500/50 transition-colors md:w-48 capitalize"
-                      value={orderEdits[order._id] || order.status}
-                      onChange={(e) => setOrderEdits((prev) => ({ ...prev, [order._id]: e.target.value }))}
-                    >
-                      <option value="placed">Placed</option>
-                      <option value="processing">Processing</option>
-                      <option value="shipped">Shipped</option>
-                      <option value="delivered">Delivered</option>
-                      <option value="cancelled">Cancelled</option>
-                    </select>
-                  </div>
-                  <div className="md:mt-5">
-                    <button
-                      type="button"
-                      className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-6 py-3 text-xs font-bold uppercase tracking-widest text-white shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.02] hover:shadow-blue-500/40 disabled:opacity-50 disabled:hover:scale-100"
-                      disabled={orderSavingId === order._id || !orderEdits[order._id] || orderEdits[order._id] === order.status}
-                      onClick={() => updateOrderStatus(order._id)}
-                    >
-                      {orderSavingId === order._id ? 'Updating...' : 'Update Status'}
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="rounded-[2rem] border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-2xl">
@@ -1106,6 +1186,53 @@ function AdminDashboard() {
                       <p className="text-[10px] font-bold uppercase tracking-widest text-white/50">Expires</p>
                       <p className="text-xs font-semibold text-white/80">{new Date(coupon.expiresAt).toLocaleDateString()}</p>
                     </div>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-[2rem] border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-2xl">
+          <h3 className="mb-6 text-xl font-bold text-white">Registered Users</h3>
+          <div className="space-y-4">
+            {users.length === 0 && <p className="text-white/50">No registered users found.</p>}
+            {users.map((user) => (
+              <article key={user._id} className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/10">
+                <div className="grid gap-4">
+                  <div>
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-cyan-400">User Email</p>
+                    <p className="text-lg font-bold text-white">{user.email}</p>
+                    <p className="text-sm font-semibold text-white/50 mt-1">
+                      Joined: {new Date(user.createdAt).toLocaleDateString()}
+                      {user.age && ` • Age: ${user.age}`}
+                    </p>
+                  </div>
+
+                  {user.addresses && user.addresses.length > 0 && (
+                    <div>
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-white/50">Saved Addresses</p>
+                      <div className="space-y-2">
+                        {user.addresses.map((address, idx) => (
+                          <div key={idx} className="rounded-2xl border border-white/10 bg-black/40 p-4">
+                            {address.isDefault && (
+                              <span className="mb-2 inline-block rounded-full bg-emerald-500/20 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-400">
+                                Default
+                              </span>
+                            )}
+                            <p className="text-sm text-white leading-relaxed">
+                              {address.flat}, {address.street}
+                              <br />
+                              {address.city}, {address.state} - {address.pincode}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {(!user.addresses || user.addresses.length === 0) && (
+                    <p className="text-xs text-white/40 italic">No addresses saved</p>
                   )}
                 </div>
               </article>
@@ -1912,14 +2039,28 @@ function CheckoutPage({ cart, user, onCheckout }) {
   const placeOrder = async () => {
     if (!cart.items.length) { setStatus('Cart is empty.'); return; }
     if (!validateAddress()) return;
+    if (paymentMethod !== 'COD' && !transactionRef.trim()) {
+      setStatus('Please enter transaction reference for online payment.');
+      return;
+    }
+    setRazorpayLoading(true);
+    setStatus('Placing your order...');
     try {
       await onCheckout(paymentMethod, transactionRef, couponCode.trim(), {
         flat: addressForm.flat.trim(), street: addressForm.street.trim(),
         city: addressForm.city.trim(), state: addressForm.state.trim(), pincode: addressForm.pincode.trim(),
       });
-      setStatus('Order placed successfully.'); setTransactionRef(''); setCouponCode(''); setCouponInfo(null);
-      navigate('/orders');
-    } catch (error) { setStatus(error.response?.data?.message || 'Checkout failed.'); }
+      setStatus('✓ Order placed successfully!');
+      setTransactionRef('');
+      setCouponCode('');
+      setCouponInfo(null);
+      setTimeout(() => navigate('/orders'), 800);
+    } catch (error) {
+      console.error('Order placement error:', error);
+      setStatus(error.response?.data?.message || 'Checkout failed. Please try again.');
+    } finally {
+      setRazorpayLoading(false);
+    }
   };
 
   const loadRazorpayScript = () => new Promise((resolve) => {
@@ -1946,20 +2087,39 @@ function CheckoutPage({ cart, user, onCheckout }) {
         theme: { color: '#ffffff' },
         prefill: { name: user?.name || '', email: user?.email || '', contact: user?.phone || '' },
         handler: async (response) => {
+          setRazorpayLoading(true);
+          setStatus('Verifying payment...');
           try {
+            // Step 1: Verify payment signature
             await http.post('/payment/verify', {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
+            
+            setStatus('Payment verified! Creating your order...');
+            
+            // Step 2: Place the order
             await onCheckout('Razorpay', response.razorpay_payment_id, couponCode.trim(), {
               flat: addressForm.flat.trim(), street: addressForm.street.trim(),
               city: addressForm.city.trim(), state: addressForm.state.trim(), pincode: addressForm.pincode.trim(),
             });
-            setStatus('Payment successful! Order placed.'); setCouponCode(''); setCouponInfo(null); navigate('/orders');
-          } catch (err) { setStatus(err.response?.data?.message || 'Payment verified but order failed. Contact support.'); }
+            
+            setStatus('✓ Payment successful! Order placed.');
+            setCouponCode('');
+            setCouponInfo(null);
+            
+            // Navigate after a brief delay to show success message
+            setTimeout(() => navigate('/orders'), 1000);
+          } catch (err) {
+            console.error('Razorpay order placement error:', err);
+            const errorMsg = err.response?.data?.message || err.message || 'Payment verified but order placement failed.';
+            setStatus(`❌ Error: ${errorMsg}. Your payment was successful. Payment ID: ${response.razorpay_payment_id}. Please contact support with this ID.`);
+          } finally {
+            setRazorpayLoading(false);
+          }
         },
-        modal: { ondismiss: () => setStatus('Payment cancelled.') },
+        modal: { ondismiss: () => { setStatus('Payment cancelled by user.'); setRazorpayLoading(false); } },
       };
       const rzp = new window.Razorpay(options); rzp.open();
     } catch (err) { setStatus(err.response?.data?.message || 'Unable to initiate Razorpay payment.'); }
@@ -2033,14 +2193,20 @@ function CheckoutPage({ cart, user, onCheckout }) {
             {(paymentMethod === 'UPI' || paymentMethod === 'Card') && (
               <input className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500/50" type="text" placeholder="Transaction / UTR reference" value={transactionRef} onChange={(e) => setTransactionRef(e.target.value)} />
             )}
-            <button type="button" id="btn-place-order" className="w-full rounded-xl border border-white/10 bg-white/10 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/20 hover:text-cyan-400" onClick={placeOrder}>
-              Complete Order ({paymentMethod})
+            <button type="button" id="btn-place-order" className="w-full rounded-xl border border-white/10 bg-white/10 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/20 hover:text-cyan-400 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white/10" onClick={placeOrder} disabled={razorpayLoading}>
+              {razorpayLoading ? 'Processing...' : `Complete Order (${paymentMethod})`}
             </button>
           </div>
         </div>
 
         {status && (
-          <div className={`mt-6 rounded-xl border px-4 py-3 text-sm font-medium ${status.toLowerCase().includes('success') ? 'border-green-500/30 bg-green-500/10 text-green-400' : 'border-blue-500/30 bg-blue-500/10 text-blue-400'}`}>
+          <div className={`mt-6 rounded-xl border px-4 py-3 text-sm font-medium ${
+            status.includes('✓') || status.toLowerCase().includes('success') || status.toLowerCase().includes('applied') 
+              ? 'border-green-500/30 bg-green-500/10 text-green-400' 
+              : status.includes('❌') || status.toLowerCase().includes('error') || status.toLowerCase().includes('failed') || status.toLowerCase().includes('invalid')
+              ? 'border-red-500/30 bg-red-500/10 text-red-400'
+              : 'border-blue-500/30 bg-blue-500/10 text-blue-400'
+          }`}>
             {status}
           </div>
         )}
